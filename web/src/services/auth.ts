@@ -6,6 +6,11 @@ export interface SignUpPayload {
   senha: string;
 }
 
+export interface SignInPayload {
+  email: string;
+  senha: string;
+}
+
 export function mapAuthErrorMessage(message: string): string {
   const normalized = message.toLowerCase();
 
@@ -56,4 +61,28 @@ export async function signUp({ nome, email, senha }: SignUpPayload) {
   }
 
   return data;
+}
+
+export async function signIn({ email, senha }: SignInPayload) {
+  const supabase = createClient();
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password: senha,
+  });
+
+  if (error) {
+    throw new Error(mapAuthErrorMessage(error.message));
+  }
+
+  return data;
+}
+
+export async function signOut(): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    throw new Error(mapAuthErrorMessage(error.message));
+  }
 }
