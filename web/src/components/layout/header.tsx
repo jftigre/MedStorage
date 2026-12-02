@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useAuth } from "@/contexts/auth-context";
+import { usePerfil } from "@/hooks/queries/use-perfil";
 import { LogoutButton } from "@/components/layout/logout-button";
 
 export function Header() {
   const { user } = useAuth();
+  const { data: perfil } = usePerfil(Boolean(user));
+  const displayName = perfil?.nome || user?.nome || "Perfil";
 
   return (
     <header className="border-b border-teal-100 bg-white">
@@ -35,7 +38,7 @@ export function Header() {
               Simulador
             </Link>
             <Link href="/perfil" className="text-teal-800 hover:underline">
-              {user.nome}
+              {displayName}
             </Link>
             <LogoutButton />
           </div>
