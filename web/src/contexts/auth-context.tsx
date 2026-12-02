@@ -20,7 +20,6 @@ export interface AuthUser {
   id: string;
   email: string;
   nome: string;
-  telefone?: string;
 }
 
 interface AuthContextValue {
