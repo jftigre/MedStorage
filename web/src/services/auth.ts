@@ -77,3 +77,12 @@ export async function signIn({ email, senha }: SignInPayload) {
 
   return data;
 }
+
+export async function signOut(): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    throw new Error(mapAuthErrorMessage(error.message));
+  }
+}
