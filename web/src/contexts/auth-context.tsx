@@ -15,7 +15,6 @@ import {
   normalizeLegacyData,
 } from "@/services/persistence/local-storage";
 import { seedLotes, seedMedicamentos } from "@/services/persistence/seed";
-import type { Perfil } from "@/types";
 
 export interface AuthUser {
   id: string;
@@ -28,9 +27,6 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   hydrated: boolean;
-  login: (email: string, senha: string) => boolean;
-  register: (data: Perfil & { senha: string }) => void;
-  logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -103,16 +99,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       hydrated: !loading,
-      login: () => false,
-      register: () => {
-        throw new Error("Use o serviço de autenticação Supabase.");
-      },
-      logout: () => {
-        if (hasSupabaseEnv()) {
-          void createClient().auth.signOut();
-        }
-        setUser(null);
-      },
     }),
     [user, loading]
   );
