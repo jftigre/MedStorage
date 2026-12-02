@@ -1,5 +1,14 @@
 "use client";
+
 import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/query-keys";
 import { medicamentoService } from "@/services/medicamentos";
-export const queryKeys = { medicamentos: ["medicamentos"] as const, lotes: ["lotes"] as const };
-export function useMedicamentosQuery() { return useQuery({ queryKey: queryKeys.medicamentos, queryFn: medicamentoService.listar }); }
+
+export { keys, queryKeys } from "@/lib/query-keys";
+
+export function useMedicamentosQuery() {
+  return useQuery({
+    queryKey: queryKeys.medicamentos,
+    queryFn: medicamentoService.listar,
+  });
+}
