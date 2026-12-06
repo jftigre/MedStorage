@@ -38,6 +38,9 @@ export interface SyncAuthSessionHandlers {
   readonly onSignedOut?: () => void;
 }
 
+export const USE_AUTH_OUTSIDE_PROVIDER_ERROR =
+  "useAuth deve ser usado dentro de AuthProvider";
+
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function mapSupabaseUser(user: User | null): AuthUser | null {
@@ -127,8 +130,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth deve ser usado dentro de AuthProvider");
+  if (context === null) {
+    throw new Error(USE_AUTH_OUTSIDE_PROVIDER_ERROR);
   }
   return context;
 }
