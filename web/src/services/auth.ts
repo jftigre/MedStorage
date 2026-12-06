@@ -1,4 +1,10 @@
-import { createClient } from "@/lib/supabase/client";
+import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
+import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
+
+export type AuthStateChangeCallback = (
+  event: AuthChangeEvent,
+  session: Session | null
+) => void;
 
 export interface SignUpPayload {
   nome: string;
@@ -85,4 +91,36 @@ export async function signOut(): Promise<void> {
   if (error) {
     throw new Error(mapAuthErrorMessage(error.message));
   }
+}
+
+export async function getCurrentUser(): Promise<User | null> {
+  if (!hasSupabaseEnv()) {
+    return null;
+  }
+
+  const supabase = createClient();
+  const { data, error } = await supabase.auth.getUser();
+
+  if (error) {
+    return null;
+  }
+
+  return data.user ?? null;
+}
+
+export function onAuthStateChange(
+  callback: AuthStateChangeCallback
+): () => void {
+  if (!hasSupabaseEnv()) {
+    return () => {};
+  }
+
+  const supabase = createClient();
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange(callback);
+
+  return () => {
+    subscription.unsubscribe();
+  };
 }
