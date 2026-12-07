@@ -186,27 +186,17 @@ export function PerfilForm() {
           alt="Foto de perfil"
           className="h-24 w-24 shrink-0 rounded-full border-4 border-white object-cover shadow-sm"
         />
-        <div className="w-full space-y-1.5">
-          <label htmlFor="foto" className="block text-sm font-semibold text-ink">
-            Foto de perfil
-          </label>
-          <input
+        <div className="w-full">
+          <FormField
             id="foto"
+            label="Foto de perfil"
             type="file"
             accept="image/*"
             onChange={handleFotoChange}
-            aria-invalid={Boolean(errors.foto)}
-            aria-describedby={errors.foto ? "foto-erro" : "foto-ajuda"}
-            className="block min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-ink file:mr-3 file:rounded file:border-0 file:bg-teal-100 file:px-3 file:py-1.5 file:font-semibold file:text-teal-800 focus:outline-none focus:ring-4 focus:ring-teal-100"
+            error={errors.foto}
+            helperText="Selecione uma imagem com menos de 1 MB."
+            className="h-auto cursor-pointer px-2 py-1.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-teal-100 file:px-3 file:py-1.5 file:font-semibold file:text-teal-800"
           />
-          <p id="foto-ajuda" className="text-xs text-slate-600">
-            Selecione uma imagem com menos de 1 MB.
-          </p>
-          {errors.foto?.message ? (
-            <p id="foto-erro" role="alert" className="text-sm font-medium text-red-700">
-              {errors.foto.message}
-            </p>
-          ) : null}
         </div>
       </div>
 
