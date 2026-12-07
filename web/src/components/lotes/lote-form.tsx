@@ -7,8 +7,8 @@ import { z } from "zod";
 import { FormField } from "@/components/forms/form-field";
 import { FormMessage } from "@/components/forms/form-message";
 import { Label } from "@/components/ui/label";
+import { useCriarLote } from "@/hooks/queries/use-lotes";
 import { loteSchema } from "@/schemas/lote";
-import { medicamentoService } from "@/services/medicamentos";
 
 export interface LoteFormProps {
   medicamentoId: string;
@@ -27,30 +27,31 @@ const valoresIniciais: LoteFormInput = {
 
 export function LoteForm({ medicamentoId }: LoteFormProps) {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const criarLoteMutation = useCriarLote(medicamentoId);
+
   const form = useForm<LoteFormInput, undefined, LoteFormOutput>({
     resolver: zodResolver(loteSchema),
     defaultValues: valoresIniciais,
   });
 
-  const onSubmit = async (data: LoteFormOutput) => {
+  const onSubmit = (data: LoteFormOutput) => {
     setSuccessMessage(null);
     form.clearErrors("root");
 
-    try {
-      medicamentoService.adicionarLote({
-        medicamento_id: medicamentoId,
-        ...data,
-      });
-      form.reset(valoresIniciais);
-      setSuccessMessage("Lote adicionado com sucesso.");
-    } catch (error) {
-      form.setError("root", {
-        message:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível adicionar o lote.",
-      });
-    }
+    criarLoteMutation.mutate(data, {
+      onSuccess: () => {
+        form.reset(valoresIniciais);
+        setSuccessMessage("Lote adicionado com sucesso.");
+      },
+      onError: (error) => {
+        form.setError("root", {
+          message:
+            error instanceof Error
+              ? error.message
+              : "Não foi possível adicionar o lote.",
+        });
+      },
+    });
   };
 
   return (
@@ -89,6 +90,7 @@ export function LoteForm({ medicamentoId }: LoteFormProps) {
           id="lote-local-compra"
           label="Local de compra"
           type="text"
+          placeholder="Ex.: Farmácia Popular"
           error={form.formState.errors.local_compra?.message}
           {...form.register("local_compra")}
         />
@@ -104,15 +106,18 @@ export function LoteForm({ medicamentoId }: LoteFormProps) {
         <Label htmlFor="lote-em-promocao">Comprado em promoção</Label>
       </div>
 
-      <FormMessage variant="error" message={form.formState.errors.root?.message} />
+      <FormMessage
+        variant="error"
+        message={form.formState.errors.root?.message}
+      />
       <FormMessage variant="success" message={successMessage} />
 
       <button
         type="submit"
-        disabled={form.formState.isSubmitting}
+        disabled={criarLoteMutation.isPending}
         className="inline-flex min-h-11 items-center justify-center rounded-md bg-teal-700 px-5 py-3 font-semibold text-white transition hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-teal-100 disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {form.formState.isSubmitting ? "Salvando..." : "Adicionar lote"}
+        {criarLoteMutation.isPending ? "Salvando..." : "Adicionar lote"}
       </button>
     </form>
   );
