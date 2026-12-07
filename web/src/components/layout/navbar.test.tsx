@@ -63,6 +63,8 @@ describe("Navbar e integração de useAuth no cabeçalho (UC16 #180)", () => {
     const html = renderToStaticMarkup(<Navbar />);
 
     expect(html).toContain("João Felipe");
+    expect(html).toContain("A-");
+    expect(html).toContain("A+");
     expect(html).toContain('<nav aria-label="Principal"');
     expect(html).toContain('aria-label="Acessar perfil de João Felipe"');
     expect(html).toMatch(

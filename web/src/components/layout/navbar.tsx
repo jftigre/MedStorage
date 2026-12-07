@@ -4,6 +4,7 @@ import { Menu, User, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { AjusteFonte } from "@/components/layout/ajuste-fonte";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { type AuthUser, useAuth } from "@/contexts/auth-context";
 import { usePerfil } from "@/hooks/queries/use-perfil";
@@ -143,6 +144,7 @@ export function Navbar() {
                   <span className="max-w-[12rem] truncate">{displayName}</span>
                 </Link>
 
+                <AjusteFonte />
                 <LogoutButton />
               </div>
             </>
@@ -204,6 +206,7 @@ export function Navbar() {
               <span className="truncate">{displayName}</span>
             </Link>
 
+            <AjusteFonte />
             <LogoutButton className="w-full justify-center" />
           </div>
         ) : null}
