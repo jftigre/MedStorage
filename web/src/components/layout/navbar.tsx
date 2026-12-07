@@ -67,7 +67,7 @@ export function Navbar() {
   return (
     <header className="border-b border-teal-100 bg-white">
       <nav
-        aria-label="Navegação principal"
+        aria-label="Principal"
         className="mx-auto max-w-7xl px-4 py-3.5 sm:px-6 lg:px-8"
       >
         <div className="flex items-center justify-between gap-4">
