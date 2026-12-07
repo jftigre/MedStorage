@@ -18,7 +18,16 @@ describe("componentes de feedback", () => {
     );
 
     expect(html).toContain("Sem resultados");
+    expect(html).toContain("<h2");
     expect(html).toContain('href="/novo"');
+  });
+
+  it("permite ajustar o nível do título dentro de seções aninhadas", () => {
+    const html = renderToStaticMarkup(
+      <EmptyState title="Sem resultados" titleAs="h4" />
+    );
+
+    expect(html).toContain("<h4");
   });
 
   it("expõe erros com semântica de alerta", () => {

@@ -6,9 +6,13 @@ import { medicamentoService } from "@/services/medicamentos";
 
 export { keys, queryKeys } from "@/lib/query-keys";
 
-export function useMedicamentosQuery() {
+export function useMedicamentos() {
   return useQuery({
     queryKey: queryKeys.medicamentos,
     queryFn: medicamentoService.listar,
   });
+}
+
+export function useMedicamentosQuery() {
+  return useMedicamentos();
 }
