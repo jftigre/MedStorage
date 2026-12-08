@@ -17,6 +17,20 @@ function formatarData(data: Date): string {
   return data.toISOString().slice(0, 10);
 }
 
+export function lotesVencidosOuAVencer(
+  lotes: readonly Lote[],
+  hoje: Date = new Date(),
+  limiteDias = 30
+): Lote[] {
+  const dataLimite = new Date(hoje);
+  dataLimite.setDate(dataLimite.getDate() + limiteDias);
+
+  return lotes.filter((lote) => {
+    const validade = new Date(`${lote.validade}T00:00:00`);
+    return Number.isFinite(validade.getTime()) && validade <= dataLimite;
+  });
+}
+
 export function enriquecerMedicamentosComMetricas(
   medicamentos: readonly Medicamento[],
   todosLotes: readonly Lote[],

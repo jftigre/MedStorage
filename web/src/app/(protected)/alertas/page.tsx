@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { medicamentoService } from "@/services/medicamentos";
-import { diasAte, enriquecerMedicamentos } from "@/utils/estoque";
+import {
+  diasAte,
+  enriquecerMedicamentos,
+  lotesVencidosOuAVencer,
+} from "@/utils/estoque";
 export default function Page() {
   const [, refresh] = useState(0);
 
@@ -11,6 +15,7 @@ export default function Page() {
   }, []);
 
   const lotes = medicamentoService.lotes();
+  const lotesVencendo = lotesVencidosOuAVencer(lotes);
   const medicines = enriquecerMedicamentos(medicamentoService.listar(), lotes);
   const alerts = medicines.flatMap((medicine) => {
     const stock = medicine.estaCritico
@@ -21,15 +26,17 @@ export default function Page() {
           },
         ]
       : [];
-    const validity = lotes
+    const validity = lotesVencendo
       .filter(
-        (lote) =>
-          lote.medicamento_id === medicine.id && diasAte(lote.validade) <= 30
+        (lote) => lote.medicamento_id === medicine.id
       )
-      .map((lote) => ({
-        text: `${medicine.nome}: lote vence em ${Math.max(0, diasAte(lote.validade))} dias.`,
-        kind: "Validade",
-      }));
+      .map((lote) => {
+        const diasParaVencer = Math.max(0, diasAte(lote.validade));
+        return {
+          text: `${medicine.nome}: lote vence em ${diasParaVencer} dias.`,
+          kind: "Validade",
+        };
+      });
 
     return [...stock, ...validity];
   });
