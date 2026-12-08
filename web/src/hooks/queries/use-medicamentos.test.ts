@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   atualizarMedicamento: vi.fn(),
   buscarMedicamento: vi.fn(),
   criarMedicamento: vi.fn(),
+  excluirMedicamento: vi.fn(),
   listarMedicamentos: vi.fn(),
   queryClient: {
     invalidateQueries: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock("@/services/medicamentos", () => ({
   atualizarMedicamento: mocks.atualizarMedicamento,
   buscarMedicamento: mocks.buscarMedicamento,
   criarMedicamento: mocks.criarMedicamento,
+  excluirMedicamento: mocks.excluirMedicamento,
   listarMedicamentos: mocks.listarMedicamentos,
 }));
 
@@ -32,6 +34,7 @@ import {
   selecionarMedicamentosComMetricas,
   useAtualizarMedicamento,
   useCriarMedicamento,
+  useExcluirMedicamento,
   useMedicamento,
   useMedicamentos,
 } from "./use-medicamentos";
@@ -157,6 +160,33 @@ describe("useMedicamentos", () => {
       });
       expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
         queryKey: keys.medicamento("med-1"),
+      });
+    });
+
+    describe("useExcluirMedicamento", () => {
+      beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.useQueryClient.mockReturnValue(mocks.queryClient);
+      });
+
+      it("exclui pelo serviço e invalida listagem e caches de lotes", async () => {
+        mocks.useMutation.mockImplementation((options) => options);
+
+        useExcluirMedicamento();
+
+        const options = mocks.useMutation.mock.results[0].value;
+        expect(options.mutationFn).toBe(mocks.excluirMedicamento);
+        await options.mutationFn("med-1");
+
+        expect(mocks.excluirMedicamento).toHaveBeenCalledWith("med-1");
+        await options.onSuccess();
+
+        expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
+          queryKey: keys.medicamentos,
+        });
+        expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
+          queryKey: keys.lotesAll,
+        });
       });
     });
   });

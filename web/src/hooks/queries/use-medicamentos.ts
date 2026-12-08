@@ -6,6 +6,7 @@ import {
   atualizarMedicamento,
   buscarMedicamento,
   criarMedicamento,
+  excluirMedicamento,
   listarMedicamentos,
 } from "@/services/medicamentos";
 import { enriquecerMedicamentosComMetricas } from "@/utils/calculosEstoque";
@@ -68,6 +69,24 @@ export function useAtualizarMedicamento(medicamentoId: string) {
         }),
         queryClient.invalidateQueries({
           queryKey: keys.medicamento(medicamentoId),
+        }),
+      ]);
+    },
+  });
+}
+
+export function useExcluirMedicamento() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: excluirMedicamento,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: keys.medicamentos,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: keys.lotesAll,
         }),
       ]);
     },
