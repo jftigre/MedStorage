@@ -76,6 +76,53 @@ export async function criarMedicamento(
   return mapMedicamentoRow(data);
 }
 
+export async function buscarMedicamento(
+  medicamentoId: string
+): Promise<MedicamentoComLotes> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("medicamentos")
+    .select("*, lotes(*)")
+    .eq("id", medicamentoId)
+    .single();
+
+  if (error?.code === "PGRST116") {
+    throw new Error("Medicamento não encontrado.");
+  }
+
+  if (error || !data) {
+    throw new Error("Não foi possível buscar o medicamento.");
+  }
+
+  return mapMedicamentoComLotesRow(data);
+}
+
+export async function atualizarMedicamento(
+  medicamentoId: string,
+  dados: MedicamentoInput
+): Promise<Medicamento> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("medicamentos")
+    .update({
+      ...dados,
+      finalidade: dados.finalidade || null,
+    })
+    .eq("id", medicamentoId)
+    .select()
+    .single();
+
+  if (error?.code === "PGRST116") {
+    throw new Error("Medicamento não encontrado.");
+  }
+
+  if (error || !data) {
+    throw new Error("Não foi possível atualizar o medicamento.");
+  }
+
+  return mapMedicamentoRow(data);
+}
+
 const id = () => typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
 export const medicamentoService = {
   listar: () => localStorageAdapter.getMedicamentos(),

@@ -1,26 +1,56 @@
 "use client";
+
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { ErrorState } from "@/components/feedback/error-state";
+import { Loading } from "@/components/feedback/loading";
 import { MedicamentoForm } from "@/components/medicamentos/medicamento-form";
 import { LoteForm } from "@/components/lotes/lote-form";
-import { medicamentoService } from "@/services/medicamentos";
-import type { Medicamento } from "@/types";
+import { useMedicamento } from "@/hooks/queries/use-medicamentos";
 
 export default function Page() {
-  const params = useParams<{ id: string }>();
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [item, setItem] = useState<Medicamento | undefined>();
+  const { data: item, isError, isPending, error } = useMedicamento(id);
 
-  useEffect(() => {
-    setItem(
-      medicamentoService
-        .listar()
-        .find((medicine) => medicine.id === params.id)
+  if (isPending) {
+    return <Loading message="Carregando medicamento..." />;
+  }
+
+  if (isError) {
+    if (
+      error instanceof Error &&
+      error.message === "Medicamento não encontrado."
+    ) {
+      return (
+        <EmptyState
+          title="Medicamento não encontrado"
+          description="Ele pode não existir ou não estar disponível para esta conta."
+          action={<Link href="/medicamentos">Voltar para medicamentos</Link>}
+        />
+      );
+    }
+
+    return (
+      <ErrorState
+        message={
+          error instanceof Error
+            ? error.message
+            : "Não foi possível carregar o medicamento."
+        }
+      />
     );
-  }, [params.id]);
+  }
 
   if (!item) {
-    return <p>Medicamento não encontrado.</p>;
+    return (
+      <EmptyState
+        title="Medicamento não encontrado"
+        description="Ele pode não existir ou não estar disponível para esta conta."
+        action={<Link href="/medicamentos">Voltar para medicamentos</Link>}
+      />
+    );
   }
 
   return (
