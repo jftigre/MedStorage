@@ -9,7 +9,7 @@ export interface CriarLoteDTO extends LoteInput {
   medicamento_id: string;
 }
 
-function mapLoteRow(row: LoteRow): Lote {
+export function mapLoteRow(row: LoteRow): Lote {
   return {
     id: row.id,
     medicamento_id: row.medicamento_id,
