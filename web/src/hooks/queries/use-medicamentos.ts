@@ -1,8 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { keys } from "@/lib/query-keys";
-import { listarMedicamentos } from "@/services/medicamentos";
+import {
+  criarMedicamento,
+  listarMedicamentos,
+} from "@/services/medicamentos";
 import { enriquecerMedicamentosComMetricas } from "@/utils/calculosEstoque";
 import type { MedicamentoComLotes } from "@/types";
 
@@ -25,4 +28,17 @@ export function useMedicamentos() {
 
 export function useMedicamentosQuery() {
   return useMedicamentos();
+}
+
+export function useCriarMedicamento() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: criarMedicamento,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: keys.medicamentos,
+      });
+    },
+  });
 }

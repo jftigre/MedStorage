@@ -1,18 +1,26 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormField } from "@/components/forms/form-field";
 import { FormMessage } from "@/components/forms/form-message";
+import { useCriarMedicamento } from "@/hooks/queries/use-medicamentos";
 import { medicamentoSchema } from "@/schemas";
 import { medicamentoService } from "@/services/medicamentos";
 import type { Medicamento } from "@/types";
+import { calcularConsumoDiario } from "@/utils/calculosEstoque";
 
-export function MedicamentoForm({ existing }: { existing?: Medicamento }) {
-  const router = useRouter();
+type MedicamentoFormProps = {
+  existing?: Medicamento;
+  onSuccess: () => void;
+};
+
+export function MedicamentoForm({
+  existing,
+  onSuccess,
+}: MedicamentoFormProps) {
+  const criarMedicamentoMutation = useCriarMedicamento();
   const form = useForm<
     z.input<typeof medicamentoSchema>,
     undefined,
@@ -29,21 +37,32 @@ export function MedicamentoForm({ existing }: { existing?: Medicamento }) {
       estoque_minimo_dias: 15,
     },
   });
-  const [consumo, setConsumo] = useState(1);
-  const units = form.watch("comprimidos_por_dose");
-  const doses = form.watch("doses_por_dia");
+  const comprimidosPorDose = form.watch("comprimidos_por_dose");
+  const dosesPorDia = form.watch("doses_por_dia");
+  const consumo = calcularConsumoDiario({
+    comprimidos_por_dose: Number(comprimidosPorDose),
+    doses_por_dia: Number(dosesPorDia),
+  });
 
-  useEffect(() => {
-    setConsumo(Number(units) * Number(doses));
-  }, [units, doses]);
+  const onSubmit = async (data: z.output<typeof medicamentoSchema>) => {
+    form.clearErrors("root");
 
-  const onSubmit = (data: z.output<typeof medicamentoSchema>) => {
-    if (existing) {
-      medicamentoService.atualizar(existing.id, data);
-    } else {
-      medicamentoService.criar(data);
+    try {
+      if (existing) {
+        medicamentoService.atualizar(existing.id, data);
+      } else {
+        await criarMedicamentoMutation.mutateAsync(data);
+      }
+
+      onSuccess();
+    } catch (error) {
+      form.setError("root", {
+        message:
+          error instanceof Error
+            ? error.message
+            : "Não foi possível salvar o medicamento.",
+      });
     }
-    router.push("/medicamentos");
   };
 
   return (
@@ -85,8 +104,10 @@ export function MedicamentoForm({ existing }: { existing?: Medicamento }) {
       <div className="grid gap-4 sm:grid-cols-3">
         <FormField
           id="comprimidos_por_dose"
-          label="Unidades por dose"
+          label="Comprimidos por dose"
           type="number"
+          min={0.01}
+          step="any"
           error={form.formState.errors.comprimidos_por_dose?.message}
           {...form.register("comprimidos_por_dose")}
         />
@@ -94,6 +115,7 @@ export function MedicamentoForm({ existing }: { existing?: Medicamento }) {
           id="doses_por_dia"
           label="Doses por dia"
           type="number"
+          min={1}
           error={form.formState.errors.doses_por_dia?.message}
           {...form.register("doses_por_dia")}
         />
@@ -101,6 +123,7 @@ export function MedicamentoForm({ existing }: { existing?: Medicamento }) {
           id="estoque_minimo_dias"
           label="Mínimo (dias)"
           type="number"
+          min={1}
           error={form.formState.errors.estoque_minimo_dias?.message}
           {...form.register("estoque_minimo_dias")}
         />
@@ -112,9 +135,14 @@ export function MedicamentoForm({ existing }: { existing?: Medicamento }) {
       <FormMessage variant="error" message={form.formState.errors.root?.message} />
       <button
         type="submit"
-        className="rounded-md bg-teal-700 px-5 py-3 font-semibold text-white"
+        disabled={
+          form.formState.isSubmitting || criarMedicamentoMutation.isPending
+        }
+        className="rounded-md bg-teal-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
       >
-        Salvar medicamento
+        {form.formState.isSubmitting || criarMedicamentoMutation.isPending
+          ? "Salvando..."
+          : "Salvar medicamento"}
       </button>
     </form>
   );

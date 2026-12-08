@@ -1,5 +1,5 @@
 "use client";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MedicamentoForm } from "@/components/medicamentos/medicamento-form";
 import { LoteForm } from "@/components/lotes/lote-form";
@@ -8,6 +8,7 @@ import type { Medicamento } from "@/types";
 
 export default function Page() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const [item, setItem] = useState<Medicamento | undefined>();
 
   useEffect(() => {
@@ -24,7 +25,10 @@ export default function Page() {
 
   return (
     <div className="space-y-8">
-      <MedicamentoForm existing={item} />
+      <MedicamentoForm
+        existing={item}
+        onSuccess={() => router.push("/medicamentos")}
+      />
       <section className="max-w-2xl space-y-4">
         <div>
           <h2 className="font-display text-2xl font-bold text-ink">
