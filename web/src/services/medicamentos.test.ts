@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   from: vi.fn(),
   getUser: vi.fn(),
   insert: vi.fn(),
+  delete: vi.fn(),
   order: vi.fn(),
   single: vi.fn(),
   select: vi.fn(),
@@ -24,6 +25,7 @@ import {
   atualizarMedicamento,
   buscarMedicamento,
   criarMedicamento,
+  excluirMedicamento,
   listarMedicamentos,
 } from "./medicamentos";
 
@@ -32,6 +34,7 @@ describe("listarMedicamentos", () => {
     vi.clearAllMocks();
     mocks.from.mockReturnValue({
       insert: mocks.insert,
+      delete: mocks.delete,
       select: mocks.select,
       update: mocks.update,
     });
@@ -125,6 +128,7 @@ describe("criarMedicamento", () => {
     vi.clearAllMocks();
     mocks.from.mockReturnValue({
       insert: mocks.insert,
+      delete: mocks.delete,
       select: mocks.select,
       update: mocks.update,
     });
@@ -399,5 +403,54 @@ describe("atualizarMedicamento", () => {
         estoque_minimo_dias: 5,
       })
     ).rejects.toThrow("Não foi possível atualizar o medicamento.");
+  });
+});
+
+describe("excluirMedicamento", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.from.mockReturnValue({
+      delete: mocks.delete,
+    });
+    mocks.delete.mockReturnValue({ eq: mocks.eq });
+    mocks.eq.mockReturnValue({ select: mocks.select });
+    mocks.select.mockReturnValue({ single: mocks.single });
+  });
+
+  it("exclui o medicamento pelo ID e confirma a linha afetada", async () => {
+    mocks.single.mockResolvedValue({
+      data: { id: "medicamento-1" },
+      error: null,
+    });
+
+    await expect(excluirMedicamento("medicamento-1")).resolves.toBeUndefined();
+
+    expect(mocks.from).toHaveBeenCalledWith("medicamentos");
+    expect(mocks.delete).toHaveBeenCalledOnce();
+    expect(mocks.eq).toHaveBeenCalledWith("id", "medicamento-1");
+    expect(mocks.select).toHaveBeenCalledWith("id");
+    expect(mocks.single).toHaveBeenCalledOnce();
+  });
+
+  it("informa quando o medicamento não existe ou não pertence ao usuário", async () => {
+    mocks.single.mockResolvedValue({
+      data: null,
+      error: { code: "PGRST116", message: "Nenhuma linha encontrada." },
+    });
+
+    await expect(excluirMedicamento("medicamento-ausente")).rejects.toThrow(
+      "Medicamento não encontrado."
+    );
+  });
+
+  it("lança erro explícito quando o Supabase falha ao excluir", async () => {
+    mocks.single.mockResolvedValue({
+      data: null,
+      error: { code: "08006", message: "Erro de conexão." },
+    });
+
+    await expect(excluirMedicamento("medicamento-1")).rejects.toThrow(
+      "Não foi possível excluir o medicamento."
+    );
   });
 });
