@@ -1,4 +1,5 @@
 import type { Database } from "./database";
+import type { Lote } from "./lote";
 
 export type MedicamentoRow = Database["public"]["Tables"]["medicamentos"]["Row"];
 export type MedicamentoInsert = Database["public"]["Tables"]["medicamentos"]["Insert"];
@@ -15,6 +16,10 @@ export interface Medicamento {
   doses_por_dia: number;
   estoque_minimo_dias: number;
   criado_em: string;
+}
+
+export interface MedicamentoComLotes extends Medicamento {
+  lotes: Lote[];
 }
 
 export interface MedicamentoComMetricas extends Medicamento {

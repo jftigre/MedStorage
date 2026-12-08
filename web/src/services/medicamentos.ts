@@ -1,5 +1,44 @@
 import { localStorageAdapter } from "@/services/persistence/local-storage";
-import type { Lote, Medicamento } from "@/types";
+import { createClient } from "@/lib/supabase/client";
+import { mapLoteRow } from "@/services/lotes";
+import type { Lote, Medicamento, MedicamentoComLotes } from "@/types";
+import type { Database } from "@/types/database";
+
+type MedicamentoRow = Database["public"]["Tables"]["medicamentos"]["Row"];
+type LoteRow = Database["public"]["Tables"]["lotes"]["Row"];
+
+function mapMedicamentoRow(
+  row: MedicamentoRow & { lotes: LoteRow[] }
+): MedicamentoComLotes {
+  return {
+    id: row.id,
+    usuario_id: row.usuario_id,
+    nome: row.nome,
+    dosagem: row.dosagem,
+    forma: row.forma,
+    finalidade: row.finalidade ?? undefined,
+    comprimidos_por_dose: Number(row.comprimidos_por_dose),
+    doses_por_dia: row.doses_por_dia,
+    estoque_minimo_dias: row.estoque_minimo_dias,
+    criado_em: row.criado_em,
+    lotes: row.lotes.map(mapLoteRow),
+  };
+}
+
+export async function listarMedicamentos(): Promise<MedicamentoComLotes[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("medicamentos")
+    .select("*, lotes(*)")
+    .order("nome");
+
+  if (error) {
+    throw new Error("Não foi possível listar os medicamentos.");
+  }
+
+  return data.map(mapMedicamentoRow);
+}
+
 const id = () => typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
 export const medicamentoService = {
   listar: () => localStorageAdapter.getMedicamentos(),
