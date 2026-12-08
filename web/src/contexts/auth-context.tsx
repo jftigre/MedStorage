@@ -1,5 +1,7 @@
 "use client";
 
+import { QueryClientContext } from "@tanstack/react-query";
+import type { User } from "@supabase/supabase-js";
 import {
   createContext,
   useContext,
@@ -8,29 +10,40 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { User } from "@supabase/supabase-js";
-import { createClient, hasSupabaseEnv } from "@/lib/supabase/client";
-import {
-  localStorageAdapter,
-  normalizeLegacyData,
-} from "@/services/persistence/local-storage";
-import { seedLotes, seedMedicamentos } from "@/services/persistence/seed";
+import { getCurrentUser, onAuthStateChange } from "@/services/auth";
+
+export interface AuthUserMetadata {
+  readonly nome?: string;
+}
 
 export interface AuthUser {
-  id: string;
-  email: string;
-  nome: string;
+  readonly id: string;
+  readonly email: string;
+  readonly nome: string;
+  readonly user_metadata: AuthUserMetadata;
 }
 
-interface AuthContextValue {
-  user: AuthUser | null;
-  loading: boolean;
-  hydrated: boolean;
+export interface AuthContextValue {
+  readonly user: AuthUser | null;
+  readonly loading: boolean;
+  readonly hydrated: boolean;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export interface AuthProviderProps {
+  readonly children: ReactNode;
+}
 
-function mapSupabaseUser(user: User | null): AuthUser | null {
+export interface SyncAuthSessionHandlers {
+  readonly onUserResolved: (user: AuthUser | null) => void;
+  readonly onSignedOut?: () => void;
+}
+
+export const USE_AUTH_OUTSIDE_PROVIDER_ERROR =
+  "useAuth deve ser usado dentro de AuthProvider";
+
+export const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function mapSupabaseUser(user: User | null): AuthUser | null {
   if (!user) {
     return null;
   }
@@ -39,59 +52,69 @@ function mapSupabaseUser(user: User | null): AuthUser | null {
     typeof user.user_metadata?.nome === "string"
       ? user.user_metadata.nome.trim()
       : "";
+  const safeEmail = user.email?.trim() ?? "";
 
   return {
     id: user.id,
-    email: user.email ?? "",
-    nome: metadataName || user.email || "Usuário",
+    email: safeEmail,
+    nome: metadataName || safeEmail || "Usuário",
+    user_metadata: metadataName ? { nome: metadataName } : {},
   };
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+export function syncAuthSession({
+  onUserResolved,
+  onSignedOut,
+}: SyncAuthSessionHandlers): () => void {
+  let active = true;
+  let handledByAuthEvent = false;
 
-  useEffect(() => {
-    normalizeLegacyData();
-    if (localStorageAdapter.getMedicamentos().length === 0) {
-      localStorageAdapter.saveMedicamentos(seedMedicamentos);
-      localStorageAdapter.saveLotes(seedLotes);
-    }
-
-    if (!hasSupabaseEnv()) {
-      setLoading(false);
-      return;
-    }
-
-    const supabase = createClient();
-    let active = true;
-
-    supabase.auth
-      .getUser()
-      .then(({ data }) => {
-        if (!active) return;
-        setUser(mapSupabaseUser(data.user));
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setUser(null);
-        setLoading(false);
-      });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return;
-      setUser(mapSupabaseUser(session?.user ?? null));
-      setLoading(false);
+  getCurrentUser()
+    .then((supabaseUser) => {
+      if (!active || handledByAuthEvent) return;
+      onUserResolved(mapSupabaseUser(supabaseUser));
+    })
+    .catch(() => {
+      if (!active || handledByAuthEvent) return;
+      onUserResolved(null);
     });
 
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, []);
+  const unsubscribe = onAuthStateChange((event, session) => {
+    if (!active) return;
+
+    if (event !== "INITIAL_SESSION") {
+      handledByAuthEvent = true;
+    }
+
+    if (event === "SIGNED_OUT") {
+      onSignedOut?.();
+    }
+
+    onUserResolved(mapSupabaseUser(session?.user ?? null));
+  });
+
+  return () => {
+    active = false;
+    unsubscribe();
+  };
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const queryClient = useContext(QueryClientContext);
+
+  useEffect(() => {
+    return syncAuthSession({
+      onUserResolved: (nextUser) => {
+        setUser(nextUser);
+        setLoading(false);
+      },
+      onSignedOut: () => {
+        queryClient?.clear();
+      },
+    });
+  }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -107,8 +130,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth deve ser usado dentro de AuthProvider");
+  if (context === null) {
+    throw new Error(USE_AUTH_OUTSIDE_PROVIDER_ERROR);
   }
   return context;
 }

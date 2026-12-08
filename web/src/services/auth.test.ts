@@ -3,18 +3,31 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockSignUp = vi.fn();
 const mockSignInWithPassword = vi.fn();
 const mockSignOut = vi.fn();
+const mockGetUser = vi.fn();
+const mockOnAuthStateChange = vi.fn();
+const mockHasSupabaseEnv = vi.fn(() => true);
 
 vi.mock("@/lib/supabase/client", () => ({
+  hasSupabaseEnv: () => mockHasSupabaseEnv(),
   createClient: () => ({
     auth: {
       signUp: mockSignUp,
       signInWithPassword: mockSignInWithPassword,
       signOut: mockSignOut,
+      getUser: mockGetUser,
+      onAuthStateChange: mockOnAuthStateChange,
     },
   }),
 }));
 
-import { mapAuthErrorMessage, signIn, signOut, signUp } from "./auth";
+import {
+  getCurrentUser,
+  mapAuthErrorMessage,
+  onAuthStateChange,
+  signIn,
+  signOut,
+  signUp,
+} from "./auth";
 
 describe("auth service - signUp (UC07)", () => {
   beforeEach(() => {
@@ -123,5 +136,49 @@ describe("auth service - signOut (UC09)", () => {
     });
 
     await expect(signOut()).rejects.toThrow("Falha ao encerrar sessão");
+  });
+});
+
+describe("auth service - sessão e eventos (UC16)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockHasSupabaseEnv.mockReturnValue(true);
+  });
+
+  it("retorna o usuário autenticado atual via getUser()", async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: "u1", email: "joao@exemplo.com" } },
+      error: null,
+    });
+
+    const user = await getCurrentUser();
+    expect(mockGetUser).toHaveBeenCalledTimes(1);
+    expect(user).toEqual({ id: "u1", email: "joao@exemplo.com" });
+  });
+
+  it("retorna null quando variáveis do Supabase não estão configuradas", async () => {
+    mockHasSupabaseEnv.mockReturnValue(false);
+
+    const user = await getCurrentUser();
+    const unsubscribe = onAuthStateChange(vi.fn());
+
+    expect(user).toBeNull();
+    expect(mockGetUser).not.toHaveBeenCalled();
+    expect(mockOnAuthStateChange).not.toHaveBeenCalled();
+    expect(() => unsubscribe()).not.toThrow();
+  });
+
+  it("registra listener em onAuthStateChange e expõe função de unsubscribe", () => {
+    const mockUnsubscribe = vi.fn();
+    mockOnAuthStateChange.mockReturnValue({
+      data: { subscription: { unsubscribe: mockUnsubscribe } },
+    });
+
+    const callback = vi.fn();
+    const unsubscribe = onAuthStateChange(callback);
+
+    expect(mockOnAuthStateChange).toHaveBeenCalledWith(callback);
+    unsubscribe();
+    expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
   });
 });
