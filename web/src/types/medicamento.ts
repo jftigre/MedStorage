@@ -22,4 +22,5 @@ export interface MedicamentoComMetricas extends Medicamento {
   estoqueTotal: number;
   diasRestantes: number;
   dataTermino: string;
+  estaCritico: boolean;
 }
