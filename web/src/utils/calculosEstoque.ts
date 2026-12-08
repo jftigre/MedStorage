@@ -31,11 +31,11 @@ export function lotesVencidosOuAVencer(
   });
 }
 
-export function enriquecerMedicamentosComMetricas(
-  medicamentos: readonly Medicamento[],
+export function enriquecerMedicamentosComMetricas<T extends Medicamento>(
+  medicamentos: readonly T[],
   todosLotes: readonly Lote[],
   hoje: Date = new Date()
-): MedicamentoComMetricas[] {
+): Array<T & Omit<MedicamentoComMetricas, keyof Medicamento>> {
   return medicamentos.map((medicamento) => {
     const lotesDoMedicamento = todosLotes.filter(
       (lote) => lote.medicamento_id === medicamento.id

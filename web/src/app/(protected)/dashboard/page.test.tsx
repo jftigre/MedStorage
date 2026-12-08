@@ -1,12 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Lote, Medicamento } from "@/types";
+import type { Lote, MedicamentoComMetricas } from "@/types";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   useMedicamentos: vi.fn(),
   usePerfil: vi.fn(),
-  getLotes: vi.fn(),
 }));
 
 vi.mock("@/contexts/auth-context", () => ({
@@ -21,15 +20,13 @@ vi.mock("@/hooks/queries/use-perfil", () => ({
   usePerfil: mocks.usePerfil,
 }));
 
-vi.mock("@/services/medicamentos", () => ({
-  medicamentoService: {
-    lotes: mocks.getLotes,
-  },
-}));
-
 import DashboardPage from "./page";
 
-const sampleMedicamentos: Medicamento[] = [
+type MedicamentoComMetricasELotes = MedicamentoComMetricas & {
+  lotes: Lote[];
+};
+
+const sampleMedicamentos: MedicamentoComMetricasELotes[] = [
   {
     id: "med-critico",
     usuario_id: "user-1",
@@ -40,6 +37,22 @@ const sampleMedicamentos: Medicamento[] = [
     doses_por_dia: 2,
     estoque_minimo_dias: 3,
     criado_em: "2026-01-01",
+    consumoDiario: 2,
+    estoqueTotal: 4,
+    diasRestantes: 2,
+    dataTermino: "2026-01-03",
+    estaCritico: true,
+    lotes: [
+      {
+        id: "lote-critico",
+        medicamento_id: "med-critico",
+        validade: "2027-01-01",
+        quantidade: 4,
+        preco_pago: 0,
+        local_compra: "Farmácia",
+        em_promocao: false,
+      },
+    ],
   },
   {
     id: "med-normal",
@@ -51,27 +64,22 @@ const sampleMedicamentos: Medicamento[] = [
     doses_por_dia: 1,
     estoque_minimo_dias: 5,
     criado_em: "2026-01-01",
-  },
-];
-
-const sampleLotes: Lote[] = [
-  {
-    id: "lote-critico",
-    medicamento_id: "med-critico",
-    validade: "2027-01-01",
-    quantidade: 4,
-    preco_pago: 0,
-    local_compra: "Farmácia",
-    em_promocao: false,
-  },
-  {
-    id: "lote-normal",
-    medicamento_id: "med-normal",
-    validade: "2027-01-01",
-    quantidade: 40,
-    preco_pago: 0,
-    local_compra: "Farmácia",
-    em_promocao: false,
+    consumoDiario: 1,
+    estoqueTotal: 40,
+    diasRestantes: 40,
+    dataTermino: "2026-02-10",
+    estaCritico: false,
+    lotes: [
+      {
+        id: "lote-normal",
+        medicamento_id: "med-normal",
+        validade: "2027-01-01",
+        quantidade: 40,
+        preco_pago: 0,
+        local_compra: "Farmácia",
+        em_promocao: false,
+      },
+    ],
   },
 ];
 
@@ -99,7 +107,6 @@ describe("dashboard (UC23)", () => {
       },
       isError: false,
     });
-    mocks.getLotes.mockReturnValue(sampleLotes);
   });
 
   it("usa a sessão, o perfil e as métricas reais de estoque", () => {

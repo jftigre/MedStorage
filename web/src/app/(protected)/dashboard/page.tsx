@@ -2,7 +2,7 @@
 
 import { AlertTriangle, CalendarClock, Pill } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { Loading } from "@/components/feedback/loading";
@@ -10,13 +10,7 @@ import { CardIndicador } from "@/components/dashboard/card-indicador";
 import { useAuth } from "@/contexts/auth-context";
 import { useMedicamentos } from "@/hooks/queries";
 import { usePerfil } from "@/hooks/queries/use-perfil";
-import { medicamentoService } from "@/services/medicamentos";
-import type { Lote } from "@/types";
-import {
-  diasAte,
-  enriquecerMedicamentos,
-  lotesVencidosOuAVencer,
-} from "@/utils/estoque";
+import { diasAte, lotesVencidosOuAVencer } from "@/utils/estoque";
 
 function descricaoValidade(validade: string): string {
   const dias = diasAte(validade);
@@ -39,23 +33,17 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const medicamentosQuery = useMedicamentos();
   const perfilQuery = usePerfil(Boolean(user));
-  const [lotes, setLotes] = useState<Lote[]>(() => medicamentoService.lotes());
-
-  useEffect(() => {
-    if (medicamentosQuery.data !== undefined) {
-      setLotes(medicamentoService.lotes());
-    }
-  }, [medicamentosQuery.data]);
 
   const medicamentos = useMemo(
-    () => enriquecerMedicamentos(medicamentosQuery.data ?? [], lotes),
-    [medicamentosQuery.data, lotes]
+    () => medicamentosQuery.data ?? [],
+    [medicamentosQuery.data]
+  );
+  const lotes = useMemo(
+    () => medicamentos.flatMap((medicamento) => medicamento.lotes),
+    [medicamentos]
   );
   const medicamentosCriticos = useMemo(
-    () =>
-      medicamentos.filter(
-        (medicamento) => medicamento.estaCritico
-      ),
+    () => medicamentos.filter((medicamento) => medicamento.estaCritico),
     [medicamentos]
   );
   const lotesProximos = useMemo(
