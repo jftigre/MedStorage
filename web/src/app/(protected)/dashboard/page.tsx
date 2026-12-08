@@ -54,8 +54,7 @@ export default function DashboardPage() {
   const medicamentosCriticos = useMemo(
     () =>
       medicamentos.filter(
-        (medicamento) =>
-          medicamento.diasRestantes <= medicamento.estoque_minimo_dias
+        (medicamento) => medicamento.estaCritico
       ),
     [medicamentos]
   );
