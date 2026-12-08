@@ -5,9 +5,11 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormField } from "@/components/forms/form-field";
 import { FormMessage } from "@/components/forms/form-message";
-import { useCriarMedicamento } from "@/hooks/queries/use-medicamentos";
+import {
+  useAtualizarMedicamento,
+  useCriarMedicamento,
+} from "@/hooks/queries/use-medicamentos";
 import { medicamentoSchema } from "@/schemas";
-import { medicamentoService } from "@/services/medicamentos";
 import type { Medicamento } from "@/types";
 import { calcularConsumoDiario } from "@/utils/calculosEstoque";
 
@@ -21,6 +23,9 @@ export function MedicamentoForm({
   onSuccess,
 }: MedicamentoFormProps) {
   const criarMedicamentoMutation = useCriarMedicamento();
+  const atualizarMedicamentoMutation = useAtualizarMedicamento(
+    existing?.id ?? ""
+  );
   const form = useForm<
     z.input<typeof medicamentoSchema>,
     undefined,
@@ -43,13 +48,17 @@ export function MedicamentoForm({
     comprimidos_por_dose: Number(comprimidosPorDose),
     doses_por_dia: Number(dosesPorDia),
   });
+  const isPending =
+    form.formState.isSubmitting ||
+    criarMedicamentoMutation.isPending ||
+    atualizarMedicamentoMutation.isPending;
 
   const onSubmit = async (data: z.output<typeof medicamentoSchema>) => {
     form.clearErrors("root");
 
     try {
       if (existing) {
-        medicamentoService.atualizar(existing.id, data);
+        await atualizarMedicamentoMutation.mutateAsync(data);
       } else {
         await criarMedicamentoMutation.mutateAsync(data);
       }
@@ -135,14 +144,10 @@ export function MedicamentoForm({
       <FormMessage variant="error" message={form.formState.errors.root?.message} />
       <button
         type="submit"
-        disabled={
-          form.formState.isSubmitting || criarMedicamentoMutation.isPending
-        }
+        disabled={isPending}
         className="rounded-md bg-teal-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {form.formState.isSubmitting || criarMedicamentoMutation.isPending
-          ? "Salvando..."
-          : "Salvar medicamento"}
+        {isPending ? "Salvando..." : "Salvar medicamento"}
       </button>
     </form>
   );
