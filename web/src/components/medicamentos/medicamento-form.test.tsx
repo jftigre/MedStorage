@@ -2,13 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  push: vi.fn(),
   useCriarMedicamento: vi.fn(),
   mutateAsync: vi.fn(),
-}));
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mocks.push }),
 }));
 
 vi.mock("@/hooks/queries/use-medicamentos", () => ({
@@ -27,7 +22,7 @@ describe("MedicamentoForm", () => {
   });
 
   it("renderiza os campos do cadastro e o preview de consumo", () => {
-    const html = renderToStaticMarkup(<MedicamentoForm />);
+    const html = renderToStaticMarkup(<MedicamentoForm onSuccess={vi.fn()} />);
 
     expect(html).toContain('name="nome"');
     expect(html).toContain('name="dosagem"');

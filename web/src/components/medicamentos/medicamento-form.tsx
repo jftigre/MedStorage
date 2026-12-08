@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormField } from "@/components/forms/form-field";
@@ -12,8 +11,15 @@ import { medicamentoService } from "@/services/medicamentos";
 import type { Medicamento } from "@/types";
 import { calcularConsumoDiario } from "@/utils/calculosEstoque";
 
-export function MedicamentoForm({ existing }: { existing?: Medicamento }) {
-  const router = useRouter();
+type MedicamentoFormProps = {
+  existing?: Medicamento;
+  onSuccess: () => void;
+};
+
+export function MedicamentoForm({
+  existing,
+  onSuccess,
+}: MedicamentoFormProps) {
   const criarMedicamentoMutation = useCriarMedicamento();
   const form = useForm<
     z.input<typeof medicamentoSchema>,
@@ -48,7 +54,7 @@ export function MedicamentoForm({ existing }: { existing?: Medicamento }) {
         await criarMedicamentoMutation.mutateAsync(data);
       }
 
-      router.push("/medicamentos");
+      onSuccess();
     } catch (error) {
       form.setError("root", {
         message:
