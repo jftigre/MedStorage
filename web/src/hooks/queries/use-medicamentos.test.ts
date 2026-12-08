@@ -2,27 +2,38 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MedicamentoComLotes } from "@/types";
 
 const mocks = vi.hoisted(() => ({
+  criarMedicamento: vi.fn(),
   listarMedicamentos: vi.fn(),
+  queryClient: {
+    invalidateQueries: vi.fn(),
+  },
+  useMutation: vi.fn(),
   useQuery: vi.fn(),
+  useQueryClient: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-query", () => ({
+  useMutation: mocks.useMutation,
   useQuery: mocks.useQuery,
+  useQueryClient: mocks.useQueryClient,
 }));
 
 vi.mock("@/services/medicamentos", () => ({
+  criarMedicamento: mocks.criarMedicamento,
   listarMedicamentos: mocks.listarMedicamentos,
 }));
 
 import { keys } from "@/lib/query-keys";
 import {
   selecionarMedicamentosComMetricas,
+  useCriarMedicamento,
   useMedicamentos,
 } from "./use-medicamentos";
 
 describe("useMedicamentos", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.useQueryClient.mockReturnValue(mocks.queryClient);
   });
 
   it("usa a query key centralizada, o serviço Supabase e o seletor de métricas", () => {
@@ -70,6 +81,30 @@ describe("useMedicamentos", () => {
       diasRestantes: 4,
       estaCritico: false,
       lotes: medicamento.lotes,
+    });
+  });
+
+  it("cria medicamentos e invalida a query da listagem após sucesso", async () => {
+    const callbacks: Promise<unknown>[] = [];
+    mocks.useMutation.mockImplementation((options) => {
+      if (typeof options.onSuccess === "function") {
+        callbacks.push(Promise.resolve(options.onSuccess()));
+      }
+    });
+
+    useCriarMedicamento();
+
+    expect(mocks.useMutation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mutationFn: mocks.criarMedicamento,
+        onSuccess: expect.any(Function),
+      })
+    );
+
+    await Promise.all(callbacks);
+
+    expect(mocks.queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: keys.medicamentos,
     });
   });
 });

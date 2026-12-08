@@ -1,17 +1,31 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  useCriarMedicamento: vi.fn(),
+  mutateAsync: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push }),
 }));
 
+vi.mock("@/hooks/queries/use-medicamentos", () => ({
+  useCriarMedicamento: mocks.useCriarMedicamento,
+}));
+
 import { MedicamentoForm } from "./medicamento-form";
 
 describe("MedicamentoForm", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.useCriarMedicamento.mockReturnValue({
+      mutateAsync: mocks.mutateAsync,
+      isPending: false,
+    });
+  });
+
   it("renderiza os campos do cadastro e o preview de consumo", () => {
     const html = renderToStaticMarkup(<MedicamentoForm />);
 
