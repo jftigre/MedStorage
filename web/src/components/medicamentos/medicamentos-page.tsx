@@ -1,99 +1,126 @@
 "use client";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { medicamentoService } from "@/services/medicamentos";
-import { enriquecerMedicamentos } from "@/utils/estoque";
-import type { MedicamentoComMetricas } from "@/types";
-import { useMedicamentosQuery } from "@/hooks/queries";
-export function MedicamentosPage() {
-  const query = useMedicamentosQuery();
-  const [items, setItems] = useState<MedicamentoComMetricas[]>([]);
-  const load = () =>
-    setItems(enriquecerMedicamentos(query.data ?? [], medicamentoService.lotes()));
 
-  useEffect(load, [query.data]);
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { ErrorState } from "@/components/feedback/error-state";
+import { Loading } from "@/components/feedback/loading";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useMedicamentos } from "@/hooks/queries/use-medicamentos";
+import type { MedicamentoCardData } from "./medicamento-card";
+import { MedicamentoCard } from "./medicamento-card";
+
+export function filtrarMedicamentosPorNome<T extends Pick<
+  MedicamentoCardData,
+  "nome"
+>>(medicamentos: readonly T[], busca: string): T[] {
+  const termo = busca.trim().toLocaleLowerCase("pt-BR");
+
+  if (!termo) {
+    return [...medicamentos];
+  }
+
+  return medicamentos.filter((medicamento) =>
+    medicamento.nome.toLocaleLowerCase("pt-BR").includes(termo)
+  );
+}
+
+export function MedicamentosPage() {
+  const query = useMedicamentos();
+  const [busca, setBusca] = useState("");
+  const medicamentos = useMemo(
+    () => filtrarMedicamentosPorNome(query.data ?? [], busca),
+    [query.data, busca]
+  );
+  const existeBusca = busca.trim().length > 0;
 
   return (
-    <>
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold">Medicamentos</h1>
+          <h1 className="font-display text-3xl font-bold text-ink">
+            Medicamentos
+          </h1>
           <p className="mt-2 text-slate-600">
             Controle seu estoque por medicamento e lote.
           </p>
         </div>
         <Link
           href="/medicamentos/novo"
-          className="rounded-md bg-teal-700 px-4 py-3 font-semibold text-white"
+          className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-700 px-4 py-3 font-semibold text-white transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
         >
           Novo medicamento
         </Link>
+      </header>
+
+      <div className="max-w-xl space-y-2">
+        <Label htmlFor="buscar-medicamentos">Buscar por nome</Label>
+        <Input
+          id="buscar-medicamentos"
+          type="search"
+          value={busca}
+          onChange={(event) => setBusca(event.target.value)}
+          placeholder="Digite o nome do medicamento"
+        />
       </div>
-      {query.isLoading ? (
-        <p className="mt-10 rounded-lg bg-white p-8 text-center">
-          Carregando...
-        </p>
-      ) : items.length === 0 ? (
-        <p className="mt-10 rounded-lg bg-white p-8 text-center">
-          Nenhum medicamento cadastrado.
-        </p>
-      ) : (
-        <div className="mt-8 grid gap-5 md:grid-cols-2">
-          {items.map((item) => (
-            <article
-              key={item.id}
-              className="rounded-lg bg-white p-5 shadow-sm"
+
+      {query.isPending ? (
+        <Loading message="Carregando medicamentos..." />
+      ) : query.isError ? (
+        <ErrorState
+          message={
+            query.error instanceof Error
+              ? query.error.message
+              : "Não foi possível carregar os medicamentos."
+          }
+          action={
+            <button
+              type="button"
+              onClick={() => void query.refetch()}
+              className="rounded-md border border-danger-700 px-4 py-2 font-semibold text-danger-800 transition hover:bg-danger-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-danger-100"
             >
-              <div className="flex justify-between">
-                <h2 className="text-xl font-bold">{item.nome}</h2>
-                <span
-                  className={
-                    item.estaCritico
-                      ? "rounded-full bg-amber-100 px-3 py-1 text-sm text-amber-800"
-                      : "rounded-full bg-emerald-100 px-3 py-1 text-sm text-emerald-800"
-                  }
-                >
-                  {item.estaCritico ? "Atenção" : "Estoque normal"}
-                </span>
-              </div>
-              <p className="mt-2 text-slate-600">
-                {item.dosagem} · {item.forma}
-              </p>
-              <dl className="mt-5 grid grid-cols-3 gap-3 text-sm">
-                <div>
-                  <dt className="text-slate-500">Estoque</dt>
-                  <dd className="font-bold">{item.estoqueTotal}</dd>
-                </div>
-                <div>
-                  <dt className="text-slate-500">Consumo/dia</dt>
-                  <dd className="font-bold">{item.consumoDiario}</dd>
-                </div>
-                <div>
-                  <dt className="text-slate-500">Dias</dt>
-                  <dd className="font-bold">{item.diasRestantes}</dd>
-                </div>
-              </dl>
-              <div className="mt-5 flex gap-3">
-                <Link
-                  href={`/medicamentos/${item.id}/editar`}
-                  className="text-teal-800 underline"
-                >
-                  Editar
-                </Link>
-                <button
-                  className="text-red-700 underline"
-                  onClick={() => {
-                    medicamentoService.excluir(item.id);
-                    query.refetch();
-                  }}
-                >
-                  Excluir
-                </button>
-              </div>
-            </article>
+              Tentar novamente
+            </button>
+          }
+        />
+      ) : medicamentos.length === 0 ? (
+        <EmptyState
+          title={
+            existeBusca
+              ? "Nenhum medicamento encontrado."
+              : "Nenhum medicamento cadastrado."
+          }
+          description={
+            existeBusca
+              ? "Tente buscar por outro nome."
+              : "Cadastre um medicamento para começar a organizar seu estoque."
+          }
+          action={
+            existeBusca ? (
+              <button
+                type="button"
+                onClick={() => setBusca("")}
+                className="rounded-md border border-brand-700 px-4 py-2 font-semibold text-brand-800 transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-100"
+              >
+                Limpar busca
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <section
+          aria-label="Lista de medicamentos"
+          className="grid gap-5 md:grid-cols-2"
+        >
+          {medicamentos.map((medicamento) => (
+            <MedicamentoCard
+              key={medicamento.id}
+              medicamento={medicamento}
+            />
           ))}
-        </div>
+        </section>
       )}
-    </>
+    </div>
   );
 }
