@@ -46,8 +46,10 @@ e Row Level Security).
     (`calculosEstoque.ts`), cadastro com preview de consumo diário, edição e
     exclusão com diálogo de confirmação acessível (`ON DELETE CASCADE` para
     lotes vinculados).
-  - **Lotes (`/medicamentos/[id]/editar`):** cadastro de lotes na tabela `lotes`
-    com invalidação automática das queries de medicamentos e lotes.
+  - **Lotes (`/medicamentos/[id]/editar`):** listagem (`ListaLotes` / `LoteItem`),
+    cadastro (`LoteForm`) e exclusão individual de lotes na tabela `lotes` com
+    diálogo de confirmação acessível e invalidação automática das queries de
+    medicamentos e lotes.
 - **Dashboard e alertas (`/dashboard`, `/alertas`):** indicadores de total de
   medicamentos, estoque crítico (`diasRestantes <= estoque_minimo_dias`) e lotes
   vencidos ou a vencer em até 30 dias (`ListaAlertas`), além de controle de
@@ -55,11 +57,8 @@ e Row Level Security).
 - **Páginas informativas:** portal (`/`), apresentação (`/apresentacao`), acesso
   negado (`/acesso-negado`) e simulador (`/simulador`).
 
-> **Escopo e pendências conhecidas:** o `/simulador` foi migrado somente como
-> interface visual (sem lógica de cálculo nesta fase, conforme escopo do
-> Projeto 1.2). A listagem individual com botão de exclusão de lote na tela de
-> edição (`UC22`) ainda está pendente no backlog; ao excluir um medicamento,
-> seus lotes são removidos automaticamente no banco via `ON DELETE CASCADE`.
+> **Escopo conhecido:** o `/simulador` foi migrado somente como interface visual
+> (sem lógica de cálculo nesta fase, conforme escopo do Projeto 1.2).
 
 ### Instalação e execução da aplicação (`web/`)
 
@@ -196,7 +195,7 @@ demonstração dos cinco aspectos da rubrica está em
   - **Pessoas em uso contínuo de medicamentos:** quem toma vários medicamentos todos os dias;
   - **Familiares e cuidadores:** quem ajuda a organizar a rotina de remédios de idosos ou dependentes.
 - **Problema:** O controle costuma ser feito de cabeça, em caderno ou em planilha. Quem aproveita promoções e compra grandes quantidades perde o controle de quanto tem, para quantos dias dura e se o remédio vai vencer antes de acabar. O resultado é remédio vencido, dinheiro desperdiçado e risco de interrupção do tratamento.
-- **Solução & Valor:** Na implementação Vanilla da Fase 1.1 (`vanilla/`), a interface permite gerenciar medicamentos e lotes no `LocalStorage` com cálculos de estoque e alertas. Na aplicação da Fase 1.2 (`web/`), a solução foi migrada para Next.js + Supabase (Auth, PostgreSQL com RLS e proteção SSR de rotas), com CRUD de medicamentos, cadastro de lotes, perfil, dashboard e alertas conectados ao banco; o simulador permanece somente como interface visual nesta etapa.
+- **Solução & Valor:** Na implementação Vanilla da Fase 1.1 (`vanilla/`), a interface permite gerenciar medicamentos e lotes no `LocalStorage` com cálculos de estoque e alertas. Na aplicação da Fase 1.2 (`web/`), a solução foi migrada para Next.js + Supabase (Auth, PostgreSQL com RLS e proteção SSR de rotas), com CRUD de medicamentos, cadastro e exclusão de lotes, perfil, dashboard e alertas conectados ao banco; o simulador permanece somente como interface visual nesta etapa.
 
 > ⚠️ **Aviso:** o MedStorage é uma ferramenta de organização de estoque. Ele **não** oferece orientação médica nem prescreve doses. A posologia é informada pelo próprio usuário, conforme a prescrição médica.
 
