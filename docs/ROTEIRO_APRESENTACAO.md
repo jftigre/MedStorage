@@ -117,8 +117,9 @@ indicada (tempo total sugerido: **10 a 12 minutos**).
    exibir as mensagens de erro acessíveis por campo; preencher os campos e
    mostrar o cálculo reativo de consumo diário, salvando o medicamento no
    Supabase.
-2. Abrir a edição (`/medicamentos/[id]/editar`), atualizar um campo e cadastrar
-   um lote no `LoteForm`.
+2. Abrir a edição (`/medicamentos/[id]/editar`), atualizar um campo, cadastrar
+   um lote no `LoteForm` e demonstrar a listagem/exclusão individual de lote
+   (`ListaLotes` / `LoteItem`).
 3. Mostrar rapidamente `web/src/schemas/regex.ts` e `web/src/schemas/medicamento.ts`.
 
 ---
@@ -171,10 +172,9 @@ indicada (tempo total sugerido: **10 a 12 minutos**).
 
 - **Escopo explícito:**
   - O `/simulador` é apenas interface visual nesta fase (sem cálculos).
-  - Caso a exclusão individual de lote (`UC22`) ainda não tenha sido mergeada
-    até a apresentação, demonstrar o cadastro de lote e a exclusão do medicamento
-    (que remove lotes vinculados em cascata no PostgreSQL), sem afirmar que há
-    botão de exclusão individual de lote na tela de edição.
+  - Na tela de edição (`/medicamentos/[id]/editar`), a listagem e exclusão
+    individual de lotes (`UC22`) já está integrada ao Supabase com diálogo de
+    confirmação e invalidação de cache.
 - **Preparação técnica:**
   - Confirmar `web/.env.local` preenchido com `NEXT_PUBLIC_SUPABASE_URL` e
     `NEXT_PUBLIC_SUPABASE_ANON_KEY` (sem exibir chaves na tela compartilhada).
