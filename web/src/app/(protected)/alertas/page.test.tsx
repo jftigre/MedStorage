@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Lote, MedicamentoComMetricas } from "@/types";
 
 const mocks = vi.hoisted(() => ({
@@ -15,12 +15,6 @@ import AlertasPage from "./page";
 type MedicamentoComMetricasELotes = MedicamentoComMetricas & {
   lotes: Lote[];
 };
-
-function dataISO(dias: number): string {
-  const data = new Date();
-  data.setDate(data.getDate() + dias);
-  return data.toISOString().slice(0, 10);
-}
 
 const medicamentos: MedicamentoComMetricasELotes[] = [
   {
@@ -42,8 +36,17 @@ const medicamentos: MedicamentoComMetricasELotes[] = [
       {
         id: "lote-proximo",
         medicamento_id: "med-critico",
-        validade: dataISO(3),
+        validade: "2026-12-11",
         quantidade: 4,
+        preco_pago: 0,
+        local_compra: "Farmácia",
+        em_promocao: false,
+      },
+      {
+        id: "lote-fora-do-limite",
+        medicamento_id: "med-critico",
+        validade: "2027-01-08",
+        quantidade: 2,
         preco_pago: 0,
         local_compra: "Farmácia",
         em_promocao: false,
@@ -69,7 +72,7 @@ const medicamentos: MedicamentoComMetricasELotes[] = [
       {
         id: "lote-vencido",
         medicamento_id: "med-vencido",
-        validade: dataISO(-2),
+        validade: "2026-12-06",
         quantidade: 40,
         preco_pago: 0,
         local_compra: "Farmácia",
@@ -81,12 +84,18 @@ const medicamentos: MedicamentoComMetricasELotes[] = [
 
 describe("página de alertas", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 8, 12));
     vi.clearAllMocks();
     mocks.useMedicamentos.mockReturnValue({
       data: medicamentos,
       isPending: false,
       isError: false,
     });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("mostra alertas de reposição e validade usando os medicamentos consultados", () => {
@@ -98,6 +107,7 @@ describe("página de alertas", () => {
     expect(html).toContain("Medicamento vencido");
     expect(html).toContain("Vencido há 2 dias");
     expect(html).toContain("Vence em 3 dias");
+    expect(html).not.toContain("31 dias");
   });
 
   it("exibe o estado de carregamento da consulta", () => {

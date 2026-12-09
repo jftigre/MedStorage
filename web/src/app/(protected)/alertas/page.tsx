@@ -5,22 +5,9 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { Loading } from "@/components/feedback/loading";
 import { useMedicamentos } from "@/hooks/queries";
-import { diasAte, lotesVencidosOuAVencer } from "@/utils/estoque";
-
-function descricaoValidade(validade: string): string {
-  const dias = diasAte(validade);
-
-  if (dias < 0) {
-    const diasVencido = Math.abs(dias);
-    return `Vencido há ${diasVencido} ${diasVencido === 1 ? "dia" : "dias"}`;
-  }
-
-  if (dias === 0) {
-    return "Vence hoje";
-  }
-
-  return `Vence em ${dias} ${dias === 1 ? "dia" : "dias"}`;
-}
+import { ListaAlertas } from "@/components/dashboard/lista-alertas";
+import { diasAte } from "@/utils/estoque";
+import { lotesVencidosOuAVencer } from "@/utils/calculosEstoque";
 
 export default function AlertasPage() {
   const medicamentosQuery = useMedicamentos();
@@ -32,10 +19,17 @@ export default function AlertasPage() {
     () => medicamentos.flatMap((medicamento) => medicamento.lotes),
     [medicamentos]
   );
-  const lotesProximos = useMemo(
-    () => lotesVencidosOuAVencer(lotes),
-    [lotes]
-  );
+  const alertasValidade = useMemo(() => {
+    const hoje = new Date();
+
+    return lotesVencidosOuAVencer(lotes, hoje).map((lote) => ({
+      lote,
+      medicamentoNome:
+        medicamentos.find((item) => item.id === lote.medicamento_id)?.nome ??
+        "Medicamento",
+      diasAteVencimento: diasAte(lote.validade, hoje),
+    }));
+  }, [lotes, medicamentos]);
 
   if (medicamentosQuery.isPending) {
     return <Loading message="Carregando alertas..." />;
@@ -120,44 +114,14 @@ export default function AlertasPage() {
         >
           Validade dos lotes
         </h2>
-        {lotesProximos.length === 0 ? (
+        {alertasValidade.length === 0 ? (
           <EmptyState
             title="Nenhum lote vencido ou próximo do vencimento."
             description="Não há lotes vencidos ou com validade nos próximos 30 dias."
             titleAs="h3"
           />
         ) : (
-          <ul aria-live="polite" className="space-y-3">
-            {lotesProximos.map((lote) => {
-              const medicamento = medicamentos.find(
-                (item) => item.id === lote.medicamento_id
-              );
-
-              return (
-                <li
-                  key={lote.id}
-                  className="rounded-lg border-l-4 border-danger-700 bg-white p-4 shadow-sm"
-                >
-                  <p className="text-xs font-bold uppercase text-danger-800">
-                    Validade
-                  </p>
-                  <p className="mt-1 font-semibold text-ink">
-                    {medicamento?.nome ?? "Medicamento"}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-700">
-                    Validade:{" "}
-                    {new Date(`${lote.validade}T00:00:00`).toLocaleDateString(
-                      "pt-BR"
-                    )}{" "}
-                    · Quantidade: {lote.quantidade}
-                  </p>
-                  <p className="mt-1 text-sm font-medium text-danger-800">
-                    {descricaoValidade(lote.validade)}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
+          <ListaAlertas alertas={alertasValidade} />
         )}
       </section>
     </div>
