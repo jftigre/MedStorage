@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { ErrorState } from "@/components/feedback/error-state";
 import { Loading } from "@/components/feedback/loading";
 import { MedicamentoForm } from "@/components/medicamentos/medicamento-form";
+import { ListaLotes } from "@/components/lotes/lista-lotes";
 import { LoteForm } from "@/components/lotes/lote-form";
 import { useMedicamento } from "@/hooks/queries/use-medicamentos";
 
@@ -69,6 +70,17 @@ export default function Page() {
           </p>
         </div>
         <LoteForm medicamentoId={item.id} />
+      </section>
+      <section className="max-w-2xl space-y-4">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-ink">
+            Lotes cadastrados
+          </h2>
+          <p className="mt-2 text-sm text-slate-600">
+            Acompanhe os lotes vinculados a este medicamento.
+          </p>
+        </div>
+        <ListaLotes lotes={item.lotes} />
       </section>
     </div>
   );
