@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { MedicamentoComLotes, MedicamentoComMetricas } from "@/types";
 import { diasAte, lotesVencidosOuAVencer } from "@/utils/estoque";
+import { ConfirmarExclusao } from "./confirmar-exclusao";
 import { StatusBadge, type MedicamentoStatus } from "./status-badge";
 
 export type MedicamentoCardData = MedicamentoComMetricas &
@@ -8,7 +9,7 @@ export type MedicamentoCardData = MedicamentoComMetricas &
 
 export interface MedicamentoCardProps {
   medicamento: MedicamentoCardData;
-  onExcluir?: (medicamentoId: string) => void;
+  onExcluido?: (nome: string) => void;
 }
 
 function determinarStatus(
@@ -37,7 +38,7 @@ function determinarStatus(
 
 export function MedicamentoCard({
   medicamento,
-  onExcluir,
+  onExcluido,
 }: MedicamentoCardProps) {
   const status = determinarStatus(medicamento);
   const nomeId = `medicamento-${medicamento.id}-nome`;
@@ -93,15 +94,11 @@ export function MedicamentoCard({
         >
           Editar
         </Link>
-        {onExcluir ? (
-          <button
-            type="button"
-            onClick={() => onExcluir(medicamento.id)}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-danger-700 px-4 py-2 font-semibold text-danger-800 transition hover:bg-danger-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-danger-100"
-          >
-            Excluir
-          </button>
-        ) : null}
+        <ConfirmarExclusao
+          medicamentoId={medicamento.id}
+          nome={medicamento.nome}
+          onSuccess={() => onExcluido?.(medicamento.nome)}
+        />
       </div>
     </article>
   );

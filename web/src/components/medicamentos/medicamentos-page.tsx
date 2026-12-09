@@ -29,6 +29,7 @@ export function filtrarMedicamentosPorNome<T extends Pick<
 export function MedicamentosPage() {
   const query = useMedicamentos();
   const [busca, setBusca] = useState("");
+  const [mensagemExclusao, setMensagemExclusao] = useState<string | null>(null);
   const medicamentos = useMemo(
     () => filtrarMedicamentosPorNome(query.data ?? [], busca),
     [query.data, busca]
@@ -53,6 +54,16 @@ export function MedicamentosPage() {
           Novo medicamento
         </Link>
       </header>
+
+      {mensagemExclusao ? (
+        <p
+          role="status"
+          aria-live="polite"
+          className="rounded-md border border-ok-100 bg-ok-50 px-4 py-3 text-sm font-medium text-ok-800"
+        >
+          {mensagemExclusao}
+        </p>
+      ) : null}
 
       <div className="max-w-xl space-y-2">
         <Label htmlFor="buscar-medicamentos">Buscar por nome</Label>
@@ -117,6 +128,9 @@ export function MedicamentosPage() {
             <MedicamentoCard
               key={medicamento.id}
               medicamento={medicamento}
+              onExcluido={(nome) =>
+                setMensagemExclusao(`${nome} foi excluído com sucesso.`)
+              }
             />
           ))}
         </section>
