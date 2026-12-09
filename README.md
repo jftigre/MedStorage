@@ -1,44 +1,18 @@
-# 💊 MedStorage - Next.js, estoque e validade de medicamentos
+# 💊 MedStorage - Estoque, Validade e Compras de Medicamentos
 
-## Projeto 1.2
+> Aplicação web para organização pessoal do estoque e da validade de
+> medicamentos. A implementação atual está em `web/`; a versão Vanilla da Fase
+> 1.1 permanece preservada em `vanilla/`.
 
-A aplicação atual na raiz usa Next.js App Router, React, TypeScript estrito, Tailwind,
-React Hook Form + Zod/RegExp, Context API e TanStack Query. A persistência desta etapa
-é local, por meio do adaptador compatível com as chaves `medstorage_*` do legado.
-
-### Executar
-
-```bash
-npm install
-npm run dev
-npm run lint
-npm run typecheck
-npm test
-npm run build
-```
-
-Rotas principais: `/`, `/apresentacao`, `/login`, `/cadastro`, `/dashboard`,
-`/medicamentos`, `/medicamentos/novo`, `/simulador`, `/alertas`, `/perfil` e
-`/acesso-negado`.
-
-O diretório [`vanilla/`](./vanilla/) permanece preservado como referência do Projeto 1.1.
-Login e proteção de rotas são demonstrações client-side e não oferecem segurança de
-produção. Supabase não foi integrado nesta etapa; a camada de serviços foi separada para
-permitir uma substituição futura.
-
-> Sistema Web para controle pessoal de estoque de medicamentos: saiba o que você
-> tem em casa, por quantos dias dura e se vale a pena comprar em promoção antes
-> que o remédio vença.
-
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js_15-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React_19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white)
 ![Disciplina](https://img.shields.io/badge/IFPB-Programação_para_Web_2-2E7D32)
-![Etapa](https://img.shields.io/badge/etapa-Projeto_1.1_(Front--end_Vanilla)-teal)
+![Etapa](https://img.shields.io/badge/etapa-Projeto_1.2_(Next.js_+_Supabase)-teal)
 
-🔗 **Veja o sistema no ar:** [jftigre.github.io/MedStorage](https://jftigre.github.io/MedStorage/)
+🔗 **Veja a demonstração Vanilla (Fase 1.1):** [jftigre.github.io/MedStorage](https://jftigre.github.io/MedStorage/)
 
 ---
 
@@ -50,10 +24,161 @@ permitir uma substituição futura.
 
 ---
 
+## Projeto 1.2 — Next.js e Supabase
+
+A aplicação da Fase 1.2 fica em `web/` e utiliza **Next.js 15 (App Router)**,
+**React 19**, **TypeScript (`strict: true`)**, **Tailwind CSS**, **shadcn/ui**,
+**lucide-react**, **React Hook Form**, **Zod** (com expressões regulares
+nomeadas), **Context API**, **TanStack Query** e **Supabase** (Auth, PostgreSQL
+e Row Level Security).
+
+### O que está implementado em `web/`
+
+- **Autenticação e proteção de rotas:** cadastro (`/cadastro`), login (`/login`)
+  e logout (`LogoutButton`, com limpeza do cache do TanStack Query) via Supabase
+  Auth; proteção de rotas privadas no servidor via `web/src/middleware.ts`
+  (`supabase.auth.getUser()` e lista em `web/src/lib/rotas.ts`).
+- **CRUD persistido no Supabase (PostgreSQL + RLS):**
+  - **Perfil (`/perfil`):** consulta e edição na tabela `profiles`, com upload
+    de foto em Base64 e limite de tamanho.
+  - **Medicamentos (`/medicamentos`, `/medicamentos/novo`, `/medicamentos/[id]/editar`):**
+    listagem com busca por nome, badges semânticos e métricas calculadas
+    (`calculosEstoque.ts`), cadastro com preview de consumo diário, edição e
+    exclusão com diálogo de confirmação acessível (`ON DELETE CASCADE` para
+    lotes vinculados).
+  - **Lotes (`/medicamentos/[id]/editar`):** listagem (`ListaLotes` / `LoteItem`),
+    cadastro (`LoteForm`) e exclusão individual de lotes na tabela `lotes` com
+    diálogo de confirmação acessível e invalidação automática das queries de
+    medicamentos e lotes.
+- **Dashboard e alertas (`/dashboard`, `/alertas`):** indicadores de total de
+  medicamentos, estoque crítico (`diasRestantes <= estoque_minimo_dias`) e lotes
+  vencidos ou a vencer em até 30 dias (`ListaAlertas`), além de controle de
+  tamanho de fonte (`A-` / `A+`).
+- **Páginas informativas:** portal (`/`), apresentação (`/apresentacao`), acesso
+  negado (`/acesso-negado`) e simulador (`/simulador`).
+
+> **Escopo conhecido:** o `/simulador` foi migrado somente como interface visual
+> (sem lógica de cálculo nesta fase, conforme escopo do Projeto 1.2).
+
+### Instalação e execução da aplicação (`web/`)
+
+**Pré-requisitos:** Node.js compatível com Next.js 15 (v20+ recomendado) e `npm`.
+
+1. Clone o repositório e instale as dependências de `web/`:
+   ```bash
+   git clone https://github.com/jftigre/MedStorage.git
+   cd MedStorage/web
+   npm install
+   ```
+2. Crie um projeto no Supabase e copie a URL e a chave pública (`anon key`).
+   Crie o arquivo local a partir do exemplo:
+   ```bash
+   cp .env.example .env.local
+   ```
+   Preencha `web/.env.local`:
+   ```dotenv
+   NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=SUA_CHAVE_PUBLICA
+   ```
+   Nunca versione `.env.local` nem exponha a chave `service_role` no front-end.
+3. Aplique as migrations no banco PostgreSQL do Supabase. No **SQL Editor**,
+   execute nesta ordem:
+   - `web/supabase/migrations/0001_schema.sql`
+   - `web/supabase/migrations/0002_trigger_profile.sql`
+   - `web/supabase/migrations/0003_rls.sql`
+
+   Alternativamente, com o Supabase CLI inicializado e vinculado ao projeto,
+   execute `supabase db push` a partir de `web/`.
+4. *(Opcional — dados de demonstração)* Crie uma conta em
+   **Authentication → Users** (ou pela tela `/cadastro`) e execute
+   `web/supabase/seed.sql` no SQL Editor. O seed associa os registros ao usuário
+   mais antigo em `auth.users`.
+5. Inicie o servidor de desenvolvimento:
+   ```bash
+   npm run dev
+   ```
+   Acesse `http://localhost:3000`.
+
+Comandos disponíveis em `web/`:
+
+| Comando | Finalidade |
+| ------- | ---------- |
+| `npm run dev` | Inicia o servidor de desenvolvimento Next.js. |
+| `npm run lint` | Executa o ESLint (`next lint`). |
+| `npm run typecheck` | Verifica os tipos TypeScript (`tsc --noEmit`). |
+| `npm test` | Executa a suíte de testes automatizados com Vitest. |
+| `npm run build` | Gera a build de produção do Next.js. |
+
+### Banco de dados e Row Level Security (RLS)
+
+As migrations versionadas em `web/supabase/migrations/` criam três tabelas:
+
+- **`profiles`:** dados de perfil vinculados 1:1 a `auth.users` (`on delete cascade`), criados automaticamente pela trigger `handle_new_user` no cadastro.
+- **`medicamentos`:** cadastro de medicamentos e posologia vinculados a `usuario_id` (`auth.users`, `on delete cascade`), com constraints `CHECK` para valores positivos.
+- **`lotes`:** lotes vinculados a `medicamento_id` (`medicamentos`, `on delete cascade`), com `validade`, `quantidade`, `preco_pago`, `local_compra` e `em_promocao`.
+
+A migration `0003_rls.sql` ativa **Row Level Security (RLS)** nas 3 tabelas e
+garante isolamento completo por usuário:
+- Em `profiles` e `medicamentos`, cada conta autenticada só lê, insere, atualiza
+  e exclui registros cujo dono corresponde a `(select auth.uid())`.
+- Em `lotes`, o acesso só é autorizado quando o `medicamento_id` pertence ao
+  usuário autenticado (`EXISTS` na tabela `medicamentos`).
+
+O arquivo `web/supabase/seed.sql` é uma carga manual de demonstração e não é
+aplicado automaticamente pelo `supabase db push`.
+
+### Critérios do Projeto 1.2 (10 pontos)
+
+| Critério | Pontos | Onde está demonstrado em `web/` |
+| -------- | :----: | ------------------------------- |
+| **Arquitetura e Organização** | 2,0 | Next.js App Router com route groups `(public)`/`(protected)`, TypeScript `strict: true` e camadas separadas (`app/`, `components/`, `contexts/`, `hooks/`, `lib/`, `schemas/`, `services/`, `types/`, `utils/`). |
+| **Back-end e Autenticação (Supabase)** | 2,0 | Clientes centralizados em `src/lib/supabase/`, serviços em `src/services/`, proteção SSR em `src/middleware.ts`, migrations + trigger + RLS em `supabase/migrations/`. |
+| **Componentes React e UI** | 2,0 | Tailwind CSS com tokens teal (`brand`, `ok`, `warn`, `danger`), fontes `Epilogue`/`Lexend`, shadcn/ui em `src/components/ui/`, componentes de feedback, dashboard, medicamentos e layout responsivo com ajuste `A-`/`A+`. |
+| **Formulários e Validação** | 2,0 | React Hook Form + `zodResolver` + RegExp nomeadas (`REGEX_EMAIL`, `REGEX_TELEFONE`, `REGEX_CPF`) em `src/schemas/` e campos acessíveis (`FormField`, `FormMessage`, `aria-invalid`, `aria-describedby`). |
+| **Gerência de Estado** | 2,0 | `useState` (busca, modais, menu mobile, ajuste de fonte), Context API (`AuthProvider`/`useAuth`) e TanStack Query (`Providers`, `query-keys.ts`, hooks em `src/hooks/queries/`, invalidação de cache e Devtools). |
+
+### Estrutura da aplicação (`web/`)
+
+```text
+web/
+├── .env.example
+├── components.json
+├── package.json
+├── supabase/
+│   ├── migrations/          # 0001_schema.sql, 0002_trigger_profile.sql, 0003_rls.sql
+│   └── seed.sql             # dados de demonstração para o banco
+└── src/
+    ├── middleware.ts        # proteção SSR de rotas via Supabase Auth (getUser)
+    ├── app/                 # rotas App Router, providers e layouts (públicas/protegidas)
+    ├── components/          # ui (shadcn), layout, feedback, forms, medicamentos, lotes, dashboard
+    ├── contexts/            # AuthProvider / useAuth (sessão global)
+    ├── hooks/queries/       # hooks TanStack Query (medicamentos, lotes, perfil)
+    ├── lib/                 # clientes Supabase, query-client, query-keys, rotas e utils
+    ├── schemas/             # regex nomeadas e schemas Zod (auth, perfil, medicamento, lote)
+    ├── services/            # único ponto de acesso ao Supabase (auth, medicamentos, lotes, perfil)
+    ├── types/               # tipos da aplicação e tipos gerados do banco (database.ts)
+    └── utils/               # funções puras de cálculo de estoque e validade
+```
+
+Rotas implementadas: `/`, `/apresentacao`, `/login`, `/cadastro`,
+`/dashboard`, `/medicamentos`, `/medicamentos/novo`,
+`/medicamentos/[id]/editar`, `/simulador`, `/alertas`, `/perfil` e
+`/acesso-negado`.
+
+### Roteiro da apresentação
+
+O roteiro com ordem das telas, divisão entre os integrantes, falas sugeridas e
+demonstração dos cinco aspectos da rubrica está em
+[`docs/ROTEIRO_APRESENTACAO.md`](docs/ROTEIRO_APRESENTACAO.md).
+
+---
+
 ## 📌 Sumário
 - [Preview da Aplicação](#-preview-da-aplicação)
+- [Projeto 1.2 — Next.js e Supabase](#projeto-12--nextjs-e-supabase)
 - [Ideia, Objetivo Principal & Público-Alvo](#ideia-objetivo-principal--público-alvo)
-- [Tutorial de Instalação e Execução](#-tutorial-de-instalação-e-execução)
+- [Instalação e execução da aplicação (`web/`)](#instalação-e-execução-da-aplicação-web)
+- [Tutorial da aplicação Vanilla (Projeto 1.1)](#tutorial-da-aplicação-vanilla-projeto-11)
 - [Tutorial de Navegação e Teste das Funcionalidades](#-tutorial-de-navegação-e-teste-das-funcionalidades)
 - [Estrutura Real de Pastas do Repositório](#-estrutura-real-de-pastas-do-repositório)
 - [Demonstração dos Critérios de Avaliação (100 Pontos)](#-demonstração-dos-critérios-de-avaliação-100-pontos)
@@ -70,11 +195,14 @@ permitir uma substituição futura.
   - **Pessoas em uso contínuo de medicamentos:** quem toma vários medicamentos todos os dias;
   - **Familiares e cuidadores:** quem ajuda a organizar a rotina de remédios de idosos ou dependentes.
 - **Problema:** O controle costuma ser feito de cabeça, em caderno ou em planilha. Quem aproveita promoções e compra grandes quantidades perde o controle de quanto tem, para quantos dias dura e se o remédio vai vencer antes de acabar. O resultado é remédio vencido, dinheiro desperdiçado e risco de interrupção do tratamento.
-- **Solução & Valor:** Interface Web simples e acessível (letras grandes, alto contraste, badges semânticos) que calcula automaticamente quantos dias de estoque restam, alerta sobre validades e reposição e permite gerenciar lotes com validades independentes.
+- **Solução & Valor:** Na implementação Vanilla da Fase 1.1 (`vanilla/`), a interface permite gerenciar medicamentos e lotes no `LocalStorage` com cálculos de estoque e alertas. Na aplicação da Fase 1.2 (`web/`), a solução foi migrada para Next.js + Supabase (Auth, PostgreSQL com RLS e proteção SSR de rotas), com CRUD de medicamentos, cadastro e exclusão de lotes, perfil, dashboard e alertas conectados ao banco; o simulador permanece somente como interface visual nesta etapa.
 
 > ⚠️ **Aviso:** o MedStorage é uma ferramenta de organização de estoque. Ele **não** oferece orientação médica nem prescreve doses. A posologia é informada pelo próprio usuário, conforme a prescrição médica.
 
-### Pilares do sistema
+### Pilares do produto
+
+Os pilares abaixo descrevem o objetivo do produto; as funcionalidades presentes
+em cada etapa estão identificadas nas seções da Fase 1.1 e da Fase 1.2.
 
 | Pilar | O que faz |
 | ----- | --------- |
@@ -84,9 +212,11 @@ permitir uma substituição futura.
 
 ---
 
-## 🚀 Tutorial de Instalação e Execução
+## Tutorial da aplicação Vanilla (Projeto 1.1)
 
-O projeto **1.1 (Front-end Vanilla)** utiliza **Vite** como servidor de desenvolvimento e bundler ESM multi-page.
+O diretório `vanilla/` preserva a implementação de referência da Fase 1.1. Ela
+utiliza **Vite** como servidor de desenvolvimento e bundler ESM multi-page, e
+continua podendo ser executada separadamente dos arquivos em `web/`.
 
 ### Pré-requisitos
 - [Node.js](https://nodejs.org/) versão 18 ou superior instalada.
@@ -100,7 +230,7 @@ O projeto **1.1 (Front-end Vanilla)** utiliza **Vite** como servidor de desenvol
    cd MedStorage
    ```
 
-2. **Acesse a pasta do projeto Vanilla:**
+2. **Acesse a pasta do projeto legado:**
    ```bash
    cd vanilla
    ```
@@ -176,6 +306,25 @@ MedStorage/
 ├── README.md                           # Documentação central do projeto
 ├── preview.png                         # Screenshot / Demonstração visual da aplicação
 ├── agents.md                           # Diretrizes e regras técnicas do agente
+├── docs/
+│   └── ROTEIRO_APRESENTACAO.md         # Roteiro da apresentação da Fase 1.2
+├── web/                                # PROJETO 1.2 — NEXT.JS + SUPABASE
+│   ├── package.json                    # Scripts e dependências da aplicação
+│   ├── .env.example                    # Nomes das variáveis públicas necessárias
+│   ├── supabase/
+│   │   ├── migrations/                 # Esquema, trigger e políticas RLS
+│   │   └── seed.sql                    # Dados de demonstração para o banco
+│   └── src/
+│       ├── middleware.ts               # Proteção SSR de rotas com Supabase Auth
+│       ├── app/                        # Rotas, layouts e páginas App Router
+│       ├── components/                 # Componentes de interface
+│       ├── contexts/                   # Contexto de autenticação
+│       ├── hooks/                      # Hooks de dados
+│       ├── lib/                        # Supabase, Query Client e utilitários
+│       ├── schemas/                    # Schemas Zod e expressões regulares
+│       ├── services/                   # Autenticação e acesso a dados
+│       ├── types/                      # Tipos TypeScript
+│       └── utils/                      # Cálculos puros
 └── vanilla/                            # PROJETO 1.1 — FRONT-END VANILLA
     ├── package.json                    # Scripts e dependências do Vite
     ├── vite.config.js                  # Configuração multi-page do Vite

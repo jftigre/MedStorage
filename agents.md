@@ -1,272 +1,218 @@
-MedStorage — Diretrizes para agentes de desenvolvimento
-Etapa atual: Projeto 1.2 — migração do Front-end Vanilla para React com Next.js.
-Estas instruções substituem as diretrizes do Projeto 1.1. O código em vanilla/ é a implementação de referência e deve permanecer preservado durante a migração.
+# MedStorage — Diretrizes para agentes de desenvolvimento
 
-1. Papel e objetivo
-Atue como engenheiro(a) de software responsável por evoluir o MedStorage, uma aplicação web para organização pessoal de medicamentos, posologia informada pelo usuário, estoque por lote, validade, alertas e planejamento de reposição.
+**Etapa atual:** Projeto 1.2 — Front-end React com Next.js (`web/`) integrado ao Supabase (Auth, PostgreSQL e RLS).
+Estas instruções substituem as diretrizes do Projeto 1.1. O código em `vanilla/` é a implementação de referência da Fase 1.1 e deve permanecer preservado intacto durante toda a migração.
 
-O objetivo desta etapa é migrar a aplicação atual para Next.js com App Router, React e TypeScript, mantendo as funcionalidades que já existem, melhorando a organização e atendendo aos critérios acadêmicos do Projeto 1.2.
+---
+
+## 1. Papel e objetivo
+
+Atue como engenheiro(a) de software responsável por evoluir o **MedStorage**, uma aplicação web para organização pessoal de medicamentos, posologia informada pelo usuário, estoque por lote, validade, alertas e planejamento de reposição.
+
+O objetivo desta etapa é entregar a aplicação em **Next.js (App Router), React, TypeScript e Supabase** dentro da pasta `web/`, mantendo as funcionalidades existentes no legado, melhorando a organização arquitetural e atendendo integralmente à rubrica acadêmica do Projeto 1.2.
 
 Prioridades, nesta ordem:
 1. Preservar os fluxos e regras de negócio que realmente existem no projeto.
-2. Construir uma arquitetura clara, modular, tipada e fácil de demonstrar na avaliação.
-3. Entregar uma interface consistente, responsiva e acessível.
-4. Demonstrar formulários com React Hook Form, Zod e RegExp.
-5. Demonstrar estado local/global e estado de dados com React e TanStack Query.
-6. Deixar a camada de persistência substituível no futuro, sem antecipar a integração remota.
-2. Escopo desta etapa — atenção
-Permitido e esperado
-- Migrar as telas e os componentes existentes para React.
-- Usar Next.js App Router e TypeScript em modo estrito.
-- Usar Tailwind CSS e, quando trouxer benefício real, shadcn/ui.
-- Implementar formulários com React Hook Form, Zod e expressões regulares.
-- Usar useState para estado local de interface.
-- Usar Context API para estado global de autenticação/sessão simulada, ou Zustand caso haja justificativa clara. Não crie dois gerenciadores globais para o mesmo estado.
-- Usar TanStack Query para consultas, mutations, cache, loading/error states e invalidação dos dados acessados pela camada de serviços local.
-- Manter persistência temporária no navegador por meio de um adaptador de LocalStorage.
-- Criar interfaces/contratos para que os serviços possam ser substituídos por uma implementação remota futuramente.
-Proibido nesta etapa
-Não integrar Supabase ainda. Não instalar nem importar @supabase/supabase-js, @supabase/ssr ou bibliotecas equivalentes. Não criar cliente Supabase, variáveis NEXT_PUBLIC_SUPABASE_*, migrations SQL, tabelas, políticas RLS, buckets ou fluxos de autenticação Supabase.
+2. Construir uma arquitetura clara, modular, tipada e organizada em `web/`.
+3. Integrar **Supabase (Auth, PostgreSQL e RLS)** de forma segura e isolada na camada de serviços.
+4. Entregar uma interface consistente, responsiva e acessível (Tailwind CSS + shadcn/ui).
+5. Demonstrar formulários com React Hook Form, Zod e RegExp nomeadas.
+6. Demonstrar estado local (`useState`), estado global (`Context API`) e estado de dados servidor (`TanStack Query`).
 
-Não simular que o LocalStorage é um back-end seguro. A autenticação atual é apenas uma demonstração local de interface e fluxo. A proteção de páginas nessa fase é client-side e não deve ser descrita como segurança de produção.
+---
 
-Não remover a pasta vanilla/, nem sobrescrever os arquivos HTML/JS legados, antes de a versão React compilar e os fluxos migrados terem sido verificados.
-3. Diagnóstico do legado e fonte de verdade
-O repositório recebido contém a aplicação anterior em vanilla/, com Vite multi-page, HTML, Tailwind via CDN, JavaScript ESM e LocalStorage.
-Telas que devem ser preservadas
-Tela legada	Rota proposta no Next.js	Observação
-index.html	/	Portal inicial com atalhos para as áreas do sistema.
-landing.html	/apresentacao	Apresentação institucional do produto e da equipe.
-login.html	/login	Login local de demonstração.
-cadastro.html	/cadastro	Cadastro local de demonstração.
-dashboard.html	/dashboard	Indicadores, saudação, avatar, reposição e lotes próximos do vencimento.
-medicamentos.html	/medicamentos	Listagem, métricas, status e exclusão de medicamentos.
-medicamento-form.html	/medicamentos/novo e /medicamentos/[id]/editar	Cadastro/edição e gerenciamento de lotes.
-simulador.html	/simulador	Tela existente; a lógica funcional precisa ser auditada e concluída, não presumida.
-alertas.html	/alertas	Tela existente; a lógica funcional precisa ser auditada e ligada aos dados reais.
-perfil.html	/perfil	Dados de perfil, foto, atualização e logout.
-403.html	/acesso-negado	Tela de acesso negado.
+## 2. Escopo desta etapa — atenção
 
+### Permitido e esperado
+- Manter toda a aplicação Next.js na pasta **`web/`** (App Router e TypeScript com `strict: true`).
+- **Supabase permitido e esperado (Auth, PostgreSQL e RLS):**
+  - Instalar e usar `@supabase/supabase-js` e `@supabase/ssr`.
+  - Centralizar os clientes Supabase em `web/src/lib/supabase/{client,server,middleware}.ts`.
+  - Versionar o esquema do banco, triggers e políticas RLS em `web/supabase/migrations/*.sql` e dados de demonstração em `web/supabase/seed.sql`.
+  - Configurar variáveis públicas `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` em `web/.env.local` (documentadas sem valores em `web/.env.example`).
+  - Proteger rotas privadas via `web/src/middleware.ts` com cookies/servidor (`supabase.auth.getUser()`).
+- Usar Tailwind CSS e shadcn/ui com ícones `lucide-react`.
+- Implementar formulários com React Hook Form + Zod (`@hookform/resolvers`) + expressões regulares nomeadas.
+- Usar `useState` para estado local de interface, `Context API` (`AuthContext`) para sessão e `TanStack Query` para consultas, mutations, cache e invalidação.
 
-As rotas podem ser organizadas com route groups do App Router, sem que o nome dos grupos apareça na URL. Mantenha / como o portal de index.html; não o substitua silenciosamente pela landing page.
-Funcionalidades com lógica identificada no código legado
-- Cadastro, login e logout locais.
-- Consulta e atualização de perfil, incluindo foto em Base64 com limite de tamanho no formulário legado.
-- CRUD de medicamentos.
-- Criação e exclusão de lotes vinculados a medicamentos.
-- Associação de lotes por medicamento_id.
-- Cálculo de consumo diário, estoque total, dias restantes e previsão de término.
-- Dashboard com total de medicamentos, itens em estoque crítico e lotes vencidos ou com validade em até 30 dias.
-- Preview reativo de consumo diário no formulário de medicamento.
-- Validações básicas e mensagens de feedback nos formulários.
-- Controles visuais de acessibilidade presentes no legado, como ajuste de fonte/tema em algumas telas.
-Limitações e divergências que não podem ser escondidas
-- alertas.html e simulador.html não possuem módulos de página próprios para executar a lógica principal; no estado recebido, carregam essencialmente a interface estática e o handler global de logout. Não os descreva como funcionalidades completas antes de implementá-los e testá-los.
-- A documentação antiga de agents.md menciona FEFO, alertas em 30/60/90 dias e cálculo de risco de desperdício. Essas regras são requisitos documentados no legado, mas não foram encontradas implementadas no motor calculosEstoque.js recebido. Antes de afirmar que já existem, compare a tela, o código e os requisitos; implemente apenas com regra explicitada e teste correspondente. O dashboard atual, por sua vez, usa limite de 30 dias para a lista de lotes vencidos/a vencer.
-- O LocalStorage antigo guarda credenciais locais; isso não é autenticação segura. Não copie senhas em texto puro para a nova estrutura nem apresente o mecanismo como pronto para produção. Se o fluxo de demonstração exigir credenciais persistidas localmente, isole esse comportamento em um adaptador explicitamente demo-only, documente a limitação e não reutilize esse mecanismo quando o Supabase for integrado.
-- O legado possui lotes tanto aninhados nos dados iniciais de medicamentos quanto em uma chave separada. A migração deve deduplicar por id e preservar medicamento_id, validade e quantidade.
-Em caso de conflito entre o comportamento observado no código, uma descrição antiga e uma nova solicitação, não invente uma resolução silenciosa. Registre a divergência e adote o requisito mais recente explicitamente solicitado pelo responsável pelo projeto.
-4. Stack obrigatória e padrões técnicos
-- Next.js: App Router; não usar Pages Router.
-- React: componentes funcionais e composição.
-- TypeScript: strict: true; evitar any. Tipar entidades, parâmetros, retornos, formulários e props.
-- Estilização: Tailwind CSS. shadcn/ui pode ser usado para componentes acessíveis e reutilizáveis, sem transformar tudo em abstrações desnecessárias.
-- Formulários: React Hook Form + Zod + @hookform/resolvers.
-- Estado de interface: useState e, quando necessário, Context API.
-- Estado de dados: TanStack Query (useQuery, useMutation, query keys e invalidação).
-- Persistência da fase atual: adaptador client-side de LocalStorage, acessado somente no navegador.
-- Ícones: preferir Lucide/shadcn quando aplicável. Evitar misturar bibliotecas sem necessidade.
-Use versões estáveis e mutuamente compatíveis no momento da implementação. Não force versões antigas só para seguir exemplos de tutoriais. Registre as dependências realmente utilizadas no package.json.
-5. Arquitetura e organização esperadas
-A nova aplicação Next.js deve ser criada na raiz do repositório, e não dentro de vanilla/. Uma estrutura de referência:
+### Proibido / Cuidados obrigatórios
+- **Nunca commitar `.env.local`** nem expor a `service_role` key no front-end.
+- **Nunca guardar senhas em texto puro** em tabelas próprias, estado global, props ou logs; a autenticação deve usar exclusivamente Supabase Auth (`auth.users`).
+- **Nunca chamar `supabase.from(...)` diretamente em componentes ou páginas**; todo acesso a dados deve passar pela camada `web/src/services/`.
+- **Não remover nem sobrescrever a pasta `vanilla/`** (legado preservado como referência da Fase 1.1).
+- **Não inventar regras clínicas ou funcionalidades fora do escopo:** não recomendar doses nem condutas médicas; manter `alertas` com a regra existente (vencido ou a vencer em até 30 dias) e `simulador` migrado como UI sem inventar lógica nova (FEFO, alertas 60/90 dias e risco de desperdício ficam fora do escopo da Fase 1.2).
+
+---
+
+## 3. Diagnóstico do legado e mapeamento (Fase 1.1 ➔ Fase 1.2)
+
+O repositório contém a aplicação anterior em `vanilla/`, com Vite multi-page, HTML, Tailwind via CDN, JavaScript ESM e LocalStorage.
+
+| Tela legada (`vanilla/`) | Rota em `web/` (Next.js App Router) | Observação |
+| --- | --- | --- |
+| `index.html` | `/` | Portal inicial com atalhos para as áreas do sistema. |
+| `landing.html` | `/apresentacao` | Apresentação institucional do produto e da equipe. |
+| `login.html` | `/login` | Login com Supabase Auth. |
+| `cadastro.html` | `/cadastro` | Cadastro com Supabase Auth + criação automática de `profiles`. |
+| `dashboard.html` | `/dashboard` | Indicadores, saudação, avatar, reposição e lotes próximos do vencimento. |
+| `medicamentos.html` | `/medicamentos` | Listagem, métricas, status, busca e exclusão de medicamentos. |
+| `medicamento-form.html` | `/medicamentos/novo` e `/medicamentos/[id]/editar` | Cadastro/edição de medicamento e gerenciamento de lotes. |
+| `simulador.html` | `/simulador` | Tela migrada como UI (sem lógica nova nesta fase). |
+| `alertas.html` | `/alertas` | Lista de lotes vencidos ou a vencer em até 30 dias (mesma regra do dashboard). |
+| `perfil.html` | `/perfil` | Dados de perfil (`profiles`), foto em Base64 com limite de tamanho e logout. |
+| `403.html` | `/acesso-negado` | Tela de acesso negado. |
+
+As rotas utilizam route groups (`(public)` e `(protected)`) sem expor o nome dos grupos na URL. Mantenha `/` como o portal de `index.html`.
+
+---
+
+## 4. Stack obrigatória e padrões técnicos
+
+- **Next.js:** App Router em `web/`; não usar Pages Router.
+- **React:** componentes funcionais declarativos e composição (não usar manipulação manual do DOM como `createElement`, `appendChild`, `innerHTML` ou `dangerouslySetInnerHTML`).
+- **TypeScript:** `strict: true`; evitar `any`. Tipar entidades, parâmetros, retornos, formulários e props.
+- **Estilização:** Tailwind CSS instalado (sem CDN) + shadcn/ui + `lucide-react`. Fontes `Epilogue` (títulos) e `Lexend` (texto).
+- **Formulários:** React Hook Form + Zod + `@hookform/resolvers` + RegExp nomeadas.
+- **Estado de interface:** `useState` (local) e `Context API` (sessão).
+- **Estado de dados:** TanStack Query (`useQuery`, `useMutation`, `queryKeys` centralizadas e invalidação).
+- **Back-end / Persistência:** Supabase (Auth, PostgreSQL e políticas RLS).
+- **Qualidade:** ESLint (`npm run lint` via `next lint`), typecheck (`npm run typecheck` via `tsc --noEmit`), Vitest (`npm test`) e `npm run build`.
+
+---
+
+## 5. Arquitetura e organização esperadas (`web/`)
+
+```text
 MedStorage/
 ├── agents.md
 ├── README.md
-├── PROMPT_MIGRACAO_VANILLA_PARA_REACT.md
-├── package.json
-├── next.config.*
-├── tsconfig.json
-├── public/
-│   └── ...                         # favicon e assets públicos migrados
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx
-│   │   ├── providers.tsx
-│   │   ├── page.tsx                # portal inicial
-│   │   ├── (public)/
-│   │   │   ├── apresentacao/page.tsx
-│   │   │   ├── login/page.tsx
-│   │   │   └── cadastro/page.tsx
-│   │   ├── (protected)/
-│   │   │   ├── layout.tsx          # layout protegido client-side nesta fase
-│   │   │   ├── dashboard/page.tsx
-│   │   │   ├── medicamentos/page.tsx
-│   │   │   ├── medicamentos/novo/page.tsx
-│   │   │   ├── medicamentos/[id]/editar/page.tsx
-│   │   │   ├── simulador/page.tsx
-│   │   │   ├── alertas/page.tsx
-│   │   │   └── perfil/page.tsx
-│   │   └── acesso-negado/page.tsx
-│   ├── components/
-│   │   ├── ui/                      # componentes base/shadcn
-│   │   ├── layout/                  # header, sidebar, navegação
-│   │   ├── feedback/                # alertas, estados vazios, loading
-│   │   ├── medicamentos/            # cards, formulários, badges
-│   │   ├── lotes/                   # formulário e itens de lote
-│   │   └── dashboard/               # cards e listas de indicadores
-│   ├── contexts/
-│   │   └── auth-context.tsx
-│   ├── hooks/
-│   │   ├── queries/
-│   │   └── ...
-│   ├── lib/
-│   │   ├── query-client.ts
-│   │   └── utils.ts
-│   ├── schemas/                     # schemas Zod e RegExp compartilhadas
-│   ├── services/
-│   │   ├── auth/
-│   │   ├── medicamentos/
-│   │   ├── lotes/
-│   │   └── persistence/             # contrato + adaptador LocalStorage
-│   ├── types/
-│   └── utils/                       # cálculos puros, datas e formatação
-├── vanilla/                         # legado preservado como referência
-└── ...
-A estrutura final pode variar quando houver motivo técnico, mas deve manter responsabilidades separadas. Não concentre páginas, schemas, acesso a dados e regras de negócio em um único arquivo.
-Responsabilidades
-- app/: rotas, layouts e composição de páginas. Server Components por padrão.
-- components/: elementos visuais reutilizáveis, sem acesso direto ao LocalStorage.
-- contexts/: estado realmente global, especialmente sessão simulada e perfil resumido.
-- hooks/: integração reutilizável de componentes com Context e TanStack Query.
-- schemas/: validações Zod e expressões regulares nomeadas.
-- services/: casos de uso e acesso a dados; componentes não manipulam chaves de armazenamento diretamente.
-- types/: contratos TypeScript de entidades e DTOs.
-- utils/: funções puras, especialmente cálculos de estoque, datas e formatação.
-6. Modelo de dados e compatibilidade com o legado
-Preserve os conceitos e nomes de campos existentes, salvo necessidade justificada e documentada.
-Medicamento
-interface Medicamento {
-  id: string;
-  usuario_id: string;
-  nome: string;
-  dosagem: string;
-  forma: string;
-  finalidade?: string;
-  comprimidos_por_dose: number;
-  doses_por_dia: number;
-  estoque_minimo_dias: number;
-  criado_em: string;
-}
-Lote
-interface Lote {
-  id: string;
-  medicamento_id: string;
-  validade: string; // ISO YYYY-MM-DD
-  quantidade: number;
-  preco_pago: number;
-  local_compra: string;
-  em_promocao: boolean;
-  criado_em?: string;
-}
-Usuário e sessão
-Preserve os campos funcionais de perfil: id, nome, cpf, email, telefone, telefoneCuidador e fotoBase64, quando presentes. Separe o objeto público de perfil dos dados privados usados somente pelo adaptador de autenticação de demonstração. Não exponha senha em props, logs ou estado global.
-Chaves legadas de LocalStorage
-- medstorage_medicamentos
-- medstorage_lotes
-- medstorage_usersDB
-- medstorage_usuario
-Crie um único ponto de acesso ao armazenamento. Não espalhe localStorage.getItem() e localStorage.setItem() pelos componentes.
+├── .gitignore
+├── vanilla/                                  # legado da Fase 1.1 (intacto)
+└── web/                                      # aplicação Next.js da Fase 1.2
+    ├── .env.example
+    ├── eslint.config.mjs
+    ├── next.config.ts
+    ├── package.json
+    ├── tsconfig.json                         # strict: true, alias @/* -> ./src/*
+    ├── vitest.config.ts
+    ├── public/
+    ├── supabase/
+    │   ├── migrations/*.sql
+    │   └── seed.sql
+    └── src/
+        ├── middleware.ts                     # proteção de rotas via Supabase SSR
+        ├── app/
+        │   ├── layout.tsx
+        │   ├── providers.tsx                 # QueryClientProvider + AuthProvider
+        │   ├── page.tsx                      # portal inicial (/)
+        │   ├── acesso-negado/page.tsx
+        │   ├── (public)/
+        │   │   ├── apresentacao/page.tsx
+        │   │   ├── login/page.tsx
+        │   │   └── cadastro/page.tsx
+        │   └── (protected)/
+        │       ├── layout.tsx
+        │       ├── dashboard/page.tsx
+        │       ├── medicamentos/page.tsx
+        │       ├── medicamentos/novo/page.tsx
+        │       ├── medicamentos/[id]/editar/page.tsx
+        │       ├── simulador/page.tsx
+        │       ├── alertas/page.tsx
+        │       └── perfil/page.tsx
+        ├── components/
+        │   ├── ui/                           # componentes base / shadcn
+        │   ├── layout/                       # navbar, header, logout, ajuste de fonte
+        │   ├── feedback/                     # loading, empty-state, error-state
+        │   ├── forms/                        # FormField, FormMessage, formulários
+        │   ├── medicamentos/                 # cards, badges, formulários, exclusão
+        │   ├── lotes/                        # formulário e lista de lotes
+        │   └── dashboard/                    # cards e listas de indicadores/alertas
+        ├── contexts/
+        │   └── auth-context.tsx
+        ├── hooks/
+        │   └── queries/                      # use-medicamentos, use-lotes, use-perfil
+        ├── lib/
+        │   ├── supabase/                     # client.ts, server.ts, middleware.ts
+        │   ├── query-client.ts
+        │   ├── query-keys.ts
+        │   └── utils.ts
+        ├── schemas/                          # regex.ts, auth.ts, medicamento.ts, lote.ts, perfil.ts
+        ├── services/                         # auth.ts, medicamentos.ts, lotes.ts, perfil.ts
+        ├── types/                            # medicamento.ts, lote.ts, perfil.ts, database.ts
+        └── utils/                            # calculosEstoque.ts, datas.ts, formatacao.ts
+```
 
-A camada de compatibilidade deve:
-1. Ser executada somente no cliente, depois da hidratação.
-2. Tratar JSON inválido, chave ausente e falha de quota/armazenamento.
-3. Preservar identificadores e vínculos dos registros existentes.
-4. Normalizar lotes aninhados e lotes da chave independente, deduplicando por ID.
-5. Inicializar os dados de demonstração uma única vez, sem sobrescrever dados reais já presentes no navegador.
-6. Não apagar as chaves antigas até confirmar a migração e oferecer comportamento seguro em caso de falha.
-7. Regras de negócio conhecidas
-Centralize as regras em funções puras e reutilizáveis. Não replique os cálculos em componentes.
-- Consumo diário: comprimidos_por_dose × doses_por_dia.
-- Estoque total: soma de quantidade dos lotes vinculados ao medicamento.
-- Dias restantes: Math.floor(estoqueTotal / consumoDiario), quando o consumo diário for maior que zero.
-- Previsão de término: data atual acrescida dos dias restantes.
-- Estoque crítico: medicamento cujo diasRestantes <= estoque_minimo_dias.
-- Dashboard legado: considera lotes cuja validade já passou ou vence em até 30 dias.
-As regras FEFO e risco de desperdício descritas na documentação antiga devem ser tratadas como regras documentadas a validar/implementar, e não como comportamento que já existe no código. Para cada regra adicional implementada, escreva testes de casos normais, limites e dados inválidos.
+### Responsabilidades
+- `app/`: rotas, layouts e composição de páginas (Server Components por padrão).
+- `components/`: elementos visuais reutilizáveis, sem acesso direto ao Supabase.
+- `contexts/`: estado global de sessão (`AuthContext`).
+- `hooks/queries/`: integração reutilizável com TanStack Query.
+- `lib/`: configuração de clientes Supabase, QueryClient, query keys e utilitários compartilhados.
+- `schemas/`: schemas Zod e expressões regulares nomeadas.
+- `services/`: único ponto que chama `supabase.from(...)` e `supabase.auth.*`.
+- `types/`: contratos TypeScript de entidades, DTOs e tipos gerados do banco (`database.ts`).
+- `utils/`: funções puras de cálculo de estoque, datas e formatação.
 
-O MedStorage é ferramenta de organização de estoque. Não deve recomendar doses, alterar posologia, orientar tratamentos ou sugerir condutas médicas. A posologia é informada pelo usuário conforme orientação profissional externa.
-8. Formulários e validação — critério acadêmico
-Use React Hook Form integrado a Zod por zodResolver. Os formulários principais incluem:
-- Cadastro de usuário.
-- Login local de demonstração.
-- Edição de perfil.
-- Cadastro e edição de medicamento.
-- Adição de lote.
-Crie schemas reutilizáveis e mensagens em português. Use RegExp nomeadas para validações de formato, por exemplo e-mail, telefone e apresentação do CPF. Uma RegExp de CPF verifica apenas formato; se a aplicação validar os dígitos verificadores, implemente essa regra separadamente e teste-a.
+---
 
-Regras mínimas existentes a preservar:
-- Nome e dosagem do medicamento obrigatórios.
-- comprimidos_por_dose > 0.
-- doses_por_dia > 0.
-- estoque_minimo_dias > 0.
-- Lote com validade válida, quantidade maior que zero e preço maior ou igual a zero.
-- E-mail em formato válido.
-- Senha com no mínimo seis caracteres, no fluxo local legado.
-- Confirmação de senha igual à senha no cadastro.
-Exiba erros junto aos campos, associe mensagens com aria-describedby, marque campos inválidos e apresente feedback de sucesso/erro. Não dependa exclusivamente de alert() ou validação HTML nativa.
-9. Gerência de estado
-Demonstre claramente a finalidade de cada ferramenta:
-- useState: estado efêmero de interface, como modal aberto, campo de busca, filtro selecionado, aba ativa e preview de consumo.
-- Context API: sessão e dados mínimos do usuário autenticado localmente. O provider deve ter tipo explícito e estado de hidratação para impedir redirecionamentos prematuros.
-- TanStack Query: dados de medicamentos e lotes, consultas, mutations, cache e sincronização com os serviços locais. Centralize query keys; invalide as queries correspondentes após cada mutation.
-Não mantenha cópias desnecessárias dos mesmos dados em useState, Context e TanStack Query. O estado remoto/local persistido deve ter uma fonte principal.
+## 6. Modelo de dados e Supabase (PostgreSQL + RLS)
 
-Configure QueryClientProvider em um provider client-side importado pelo layout raiz. Defina estados de carregamento, erro e vazio nas telas.
-10. Autenticação demonstrativa e proteção de rotas
-Nesta etapa, implemente apenas o fluxo local necessário para navegar e demonstrar a interface. Isole o mecanismo atrás de um contrato de serviço/adaptador que possa ser substituído depois.
-- Rotas privadas: dashboard, medicamentos, formulário, simulador, alertas e perfil.
-- Rotas públicas: portal, apresentação, login e cadastro.
-- Sem sessão local: encaminhar para /login após verificar a hidratação do provider.
-- Com sessão: login/cadastro não devem manter o usuário preso à tela pública; encaminhar conforme a navegação do produto.
-- Logout: limpar a sessão local e invalidar/limpar dados de usuário do cache.
-Como a sessão nesta fase reside no navegador, o guard deve ser client-side. Não crie um middleware.ts que tente ler LocalStorage no servidor. Documente que isso não é proteção de segurança real. A futura autenticação Supabase deverá substituir o adaptador local e introduzir validação de sessão baseada em cookies/servidor.
-11. Interface, identidade visual e acessibilidade
-Mantenha a identidade visual do MedStorage existente:
-- Paleta principal teal/verde-petróleo, fundos claros e badges semânticos.
-- Fontes Epilogue para títulos e Lexend para textos, com fallback adequado.
-- Cartões com hierarquia clara, espaços generosos, bordas suaves e estados bem definidos.
-- Tipografia legível, botões com área de toque adequada e contraste suficiente.
-- Layout desktop e mobile; navegação adaptada para telas pequenas.
-- Estados de loading, erro, vazio e sucesso.
-Reutilize os elementos visuais do legado como referência, mas converta-os para componentes React declarativos. Não transportar a lógica antiga de manipulação manual do DOM (createElement, appendChild, replaceChildren) para React. Não usar document.querySelector para controlar a interface, innerHTML ou dangerouslySetInnerHTML.
+Preserve os nomes de campos do legado nas tabelas do Supabase:
 
-Use HTML semântico, foco visível, navegação por teclado, labels associadas, texto alternativo e atributos ARIA apenas quando necessários. Não remova funcionalidades de acessibilidade que já existem sem substituição equivalente.
-12. Qualidade, testes e critérios de conclusão
-Antes de considerar uma parte concluída:
-- Rode npm run build e corrija erros.
-- Rode lint e typecheck, caso os scripts estejam configurados.
-- Teste cálculos de consumo/estoque e schemas de validação.
-- Teste CRUD de medicamentos e lotes, incluindo edição, exclusão e vínculos.
-- Teste persistência após atualizar a página e comportamento com armazenamento vazio/dados inválidos.
-- Teste login, cadastro, logout e redirecionamento das rotas privadas no modo de demonstração.
-- Verifique as telas em larguras mobile e desktop.
-- Verifique os estados de loading, vazio, erro e sucesso.
-Mantenha funções de cálculo puras. Para funções críticas, use testes unitários (por exemplo, Vitest) e, para formulários/componentes, React Testing Library quando fizer sentido.
-Critérios acadêmicos que a implementação deve tornar demonstráveis
-Critério	Evidência esperada
-Arquitetura (20 pts)	App Router, TypeScript estrito, pastas e responsabilidades separadas.
-Supabase (20 pts)	Fora do escopo desta migração. Documentar como pendência da etapa seguinte; não declarar este critério concluído.
-Componentes/UI (20 pts)	Componentes React reutilizáveis, Tailwind/shadcn e responsividade.
-Formulários (20 pts)	React Hook Form, Zod, RegExp e feedback de validação.
-Estado (20 pts)	useState, Context API e TanStack Query com cache e mutations.
+- **`profiles`:** `id` (uuid PK -> `auth.users` on delete cascade), `nome`, `cpf`, `telefone`, `telefone_cuidador`, `foto_base64`, `criado_em`. Criada automaticamente por trigger no cadastro.
+- **`medicamentos`:** `id`, `usuario_id` (uuid -> `auth.users` on delete cascade), `nome`, `dosagem`, `forma`, `finalidade`, `comprimidos_por_dose` (`> 0`), `doses_por_dia` (`> 0`), `estoque_minimo_dias` (`> 0`), `criado_em`.
+- **`lotes`:** `id`, `medicamento_id` (uuid -> `medicamentos` on delete cascade), `validade` (`date`), `quantidade` (`> 0`), `preco_pago` (`>= 0`), `local_compra`, `em_promocao`, `criado_em`.
 
+### Segurança (RLS)
+- Ativar Row Level Security nas 3 tabelas (`profiles`, `medicamentos`, `lotes`).
+- Cada usuário só pode ler, inserir, atualizar e excluir seus próprios dados (`usuario_id = (select auth.uid())`, e `lotes` validados via existência do medicamento pertencente ao usuário).
 
-13. Documentação e forma de trabalho
-- Atualize o README.md para descrever a versão Next.js somente depois que ela estiver funcional. Mantenha uma seção clara sobre o legado vanilla/ e sobre a ausência de Supabase nesta fase.
-- Documente instalação, execução, estrutura de pastas, rotas, persistência local, dados de demonstração e limitações de segurança.
-- Não invente resultados, testes executados ou funcionalidades concluídas.
-- Trabalhe em etapas pequenas e verificáveis. Prefira mudanças coesas e não misture migração visual com alterações de regra de negócio sem necessidade.
-- Não altere nomes de campos ou contratos de dados sem registrar a razão e como a compatibilidade será mantida.
-- Não faça commit, push, publicação ou deploy sem solicitação explícita.
-14. Regra final
-Preserve o que funciona, identifique o que é apenas visual, tipifique as regras, separe as responsabilidades e não integre Supabase nesta etapa.
+---
+
+## 7. Regras de negócio conhecidas
+
+Centralize os cálculos em funções puras em `web/src/utils/` (não duplicar cálculos em componentes):
+- **Consumo diário:** `comprimidos_por_dose × doses_por_dia`.
+- **Estoque total:** soma de `quantidade` dos lotes vinculados ao medicamento (com `reduce`).
+- **Dias restantes:** `Math.floor(estoqueTotal / consumoDiario)`, quando o consumo diário for maior que zero.
+- **Previsão de término:** data atual acrescida dos dias restantes.
+- **Estoque crítico:** `diasRestantes <= estoque_minimo_dias`.
+- **Alertas / Dashboard:** lotes vencidos ou com validade em até 30 dias.
+
+O MedStorage é ferramenta de organização pessoal de estoque e **não recomenda doses, não altera posologia e não orienta condutas médicas**.
+
+---
+
+## 8. Formulários, validação e gerência de estado
+
+- **Formulários:** React Hook Form + `zodResolver` + RegExp nomeadas (`REGEX_EMAIL`, `REGEX_TELEFONE`, `REGEX_CPF` para formato) com mensagens em português, `aria-invalid`, `aria-describedby` e feedback acessível (`role="alert"` / `role="status"`).
+- **Estado local (`useState`):** modais, menus mobile, busca/filtros, ajuste de fonte e estados efêmeros de UI.
+- **Estado global (`Context API`):** `AuthProvider` / `useAuth()` acompanhando `supabase.auth.onAuthStateChange`.
+- **Estado de dados (`TanStack Query`):** `QueryClientProvider` no layout raiz, `queryKeys` centralizadas, mutations com invalidação de cache e limpeza do cache no logout (`queryClient.clear()`).
+
+---
+
+## 9. Autenticação e proteção de rotas
+
+- **Rotas privadas:** `/dashboard`, `/medicamentos/**`, `/simulador`, `/alertas`, `/perfil`.
+- **Rotas públicas:** `/`, `/apresentacao`, `/login`, `/cadastro`, `/acesso-negado`.
+- Validar sessão no servidor com `supabase.auth.getUser()` dentro de `web/src/middleware.ts` (nunca confiar apenas em `getSession()` no servidor).
+- Sem sessão em rota protegida -> redirecionar para `/login`.
+- Com sessão em `/login` ou `/cadastro` -> redirecionar para `/dashboard`.
+
+---
+
+## 10. Qualidade, testes e rubrica acadêmica (10 pts)
+
+Antes de concluir qualquer UC:
+- Executar em `web/`: `npm run lint`, `npm run typecheck`, `npm test` e `npm run build`.
+- Garantir responsividade (mobile e desktop), acessibilidade (HTML semântico, foco visível, navegação por teclado) e estados de `loading`, `vazio` e `erro`.
+- Trabalhar em etapas pequenas, com commits claros por task e sem tocar em `vanilla/`.
+
+| Critério | Pontos | Evidência esperada |
+| --- | :-: | --- |
+| Arquitetura e Organização | 2,0 | Next.js App Router em `web/`, TypeScript `strict: true`, pastas e camadas separadas. |
+| Supabase (Auth, RLS, CRUD) | 2,0 | Migrations, Auth, middleware com cookies, RLS testada com 2 contas e CRUD persistido. |
+| Componentes React e UI | 2,0 | Componentes reutilizáveis, Tailwind + shadcn/ui, identidade visual teal e responsividade. |
+| Formulários e Validação | 2,0 | React Hook Form, Zod, RegExp nomeadas e feedback acessível por campo. |
+| Gerência de Estado | 2,0 | `useState`, Context API e TanStack Query com cache, mutations e Devtools. |
