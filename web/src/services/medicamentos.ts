@@ -123,6 +123,26 @@ export async function atualizarMedicamento(
   return mapMedicamentoRow(data);
 }
 
+export async function excluirMedicamento(
+  medicamentoId: string
+): Promise<void> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("medicamentos")
+    .delete()
+    .eq("id", medicamentoId)
+    .select("id")
+    .single();
+
+  if (error?.code === "PGRST116") {
+    throw new Error("Medicamento não encontrado.");
+  }
+
+  if (error || !data) {
+    throw new Error("Não foi possível excluir o medicamento.");
+  }
+}
+
 const id = () => typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
 export const medicamentoService = {
   listar: () => localStorageAdapter.getMedicamentos(),

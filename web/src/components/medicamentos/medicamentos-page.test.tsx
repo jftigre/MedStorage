@@ -3,10 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MedicamentoCardData } from "./medicamento-card";
 
 const mocks = vi.hoisted(() => ({
+  useExcluirMedicamento: vi.fn(),
   useMedicamentos: vi.fn(),
 }));
 
 vi.mock("@/hooks/queries/use-medicamentos", () => ({
+  useExcluirMedicamento: mocks.useExcluirMedicamento,
   useMedicamentos: mocks.useMedicamentos,
 }));
 
@@ -69,6 +71,10 @@ describe("filtrarMedicamentosPorNome", () => {
 describe("MedicamentosPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.useExcluirMedicamento.mockReturnValue({
+      isPending: false,
+      mutateAsync: vi.fn(),
+    });
   });
 
   it("exibe loading, erro com retry e estado vazio", () => {
@@ -119,5 +125,6 @@ describe("MedicamentosPage", () => {
     expect(html).toContain("Ácido acetilsalicílico");
     expect(html).toContain("Vitamina C");
     expect(html).toContain("Previsão de término");
+    expect(html).toContain("Excluir");
   });
 });

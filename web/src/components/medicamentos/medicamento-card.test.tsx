@@ -1,6 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MedicamentoCardData } from "./medicamento-card";
+
+const mocks = vi.hoisted(() => ({
+  useExcluirMedicamento: vi.fn(),
+}));
+
+vi.mock("@/hooks/queries/use-medicamentos", () => ({
+  useExcluirMedicamento: mocks.useExcluirMedicamento,
+}));
+
 import { MedicamentoCard } from "./medicamento-card";
 
 function validadeEmDias(dias: number): string {
@@ -49,6 +58,14 @@ function criarMedicamento(
 }
 
 describe("MedicamentoCard", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.useExcluirMedicamento.mockReturnValue({
+      isPending: false,
+      mutateAsync: vi.fn(),
+    });
+  });
+
   it("exibe as métricas e o link de edição do medicamento", () => {
     const html = renderToStaticMarkup(
       <MedicamentoCard medicamento={criarMedicamento()} />
@@ -63,6 +80,7 @@ describe("MedicamentoCard", () => {
     expect(html).toContain('href="/medicamentos/medicamento-1/editar"');
     expect(html).toContain("Estoque normal");
     expect(html).toContain("bg-ok-100");
+    expect(html).toContain('aria-label="Excluir Medicamento"');
   });
 
   it("usa badge vermelho quando não há estoque ou há lote vencido", () => {
