@@ -52,6 +52,25 @@ export async function criarLote({
   return mapLoteRow(data);
 }
 
+export async function excluirLote(loteId: string): Promise<void> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("lotes")
+    .delete()
+    .eq("id", loteId)
+    .select("id")
+    .single();
+
+  if (error?.code === "PGRST116") {
+    throw new Error("Lote não encontrado.");
+  }
+
+  if (error || !data) {
+    throw new Error("Não foi possível excluir o lote.");
+  }
+}
+
 export const loteService = {
   criarLote,
+  excluirLote,
 };

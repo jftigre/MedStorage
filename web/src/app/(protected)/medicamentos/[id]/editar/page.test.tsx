@@ -35,6 +35,12 @@ vi.mock("@/components/lotes/lote-form", () => ({
   ),
 }));
 
+vi.mock("@/components/lotes/lista-lotes", () => ({
+  ListaLotes: ({ lotes }: { lotes: Array<{ id: string }> }) => (
+    <p>Lista de lotes: {lotes.length}</p>
+  ),
+}));
+
 import Page from "./page";
 
 const medicamento = {
@@ -78,6 +84,8 @@ describe("página de edição de medicamento", () => {
     expect(mocks.useMedicamento).toHaveBeenCalledWith("med-1");
     expect(html).toContain("Formulário: med-1 - Aspirina");
     expect(html).toContain("Formulário de lote: med-1");
+    expect(html).toContain("Lotes cadastrados");
+    expect(html).toContain("Lista de lotes: 0");
   });
 
   it("mostra o estado de carregamento enquanto busca o registro", () => {
